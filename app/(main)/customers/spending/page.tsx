@@ -91,7 +91,7 @@ export default function CustomerSpendingPage() {
 
   return (
     <div className="min-h-screen bg-background p-6 lg:p-8">
-      <div className="mx-auto max-w-5xl space-y-8">
+      <div className="mx-auto max-w-7xl space-y-8">
         <div className="space-y-3">
           <Link
             href="/customers"
