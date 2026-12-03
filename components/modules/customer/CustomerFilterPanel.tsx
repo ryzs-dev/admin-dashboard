@@ -152,7 +152,7 @@ export default function CustomerFilterPanel({
   ];
 
   return (
-    <aside className="w-full space-y-7 rounded-2xl border bg-card px-4 py-5 lg:w-[272px] lg:shrink-0">
+    <aside className="w-full space-y-7 rounded-2xl border bg-card px-4 py-5 lg:w-[264px] lg:shrink-0 lg:overflow-y-auto">
       <div>
         <Heading>Customers</Heading>
         <div className="space-y-0.5">

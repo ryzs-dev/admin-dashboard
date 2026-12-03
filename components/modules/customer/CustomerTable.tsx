@@ -36,7 +36,7 @@ function SortHeader({
   const Icon = !isActive ? ArrowUpDown : sortOrder === 'asc' ? ArrowUp : ArrowDown;
 
   return (
-    <th className={cn('px-6 py-3', align === 'right' && 'text-right')}>
+    <th className={cn('whitespace-nowrap px-4 py-3', align === 'right' && 'text-right')}>
       <button
         type="button"
         onClick={() => onSortChange(field)}
@@ -66,23 +66,6 @@ function formatDate(value?: string | Date) {
   });
 }
 
-function TypeBadge({ customer }: { customer: Customer }) {
-  const isReturning = customer.repeat_customer === 'returning';
-
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium',
-        isReturning
-          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20'
-          : 'bg-gray-100 text-gray-600'
-      )}
-    >
-      {isReturning ? 'Returning' : 'New'}
-    </span>
-  );
-}
-
 export default function CustomerTable({
   customers,
   search,
@@ -97,17 +80,21 @@ export default function CustomerTable({
   const sortProps = { sortBy, sortOrder, onSortChange };
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[900px]">
-        <thead className="border-b">
+    <div className="min-h-0 flex-1 overflow-auto">
+      <table className="w-full min-w-[680px] table-fixed">
+        <colgroup>
+          <col />
+          <col className="w-[110px]" />
+          <col className="w-[140px]" />
+          <col className="w-[130px]" />
+          <col className="w-[140px]" />
+        </colgroup>
+        <thead className="sticky top-0 z-10 border-b bg-card shadow-[0_1px_0_var(--border)]">
           <tr>
             <SortHeader label="Customer" field="name" {...sortProps} />
-            <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground">
-              Type
-            </th>
             <SortHeader label="Orders" field="total_purchase_count" align="right" {...sortProps} />
             <SortHeader label="Total spent" field="total_amount_spent" align="right" {...sortProps} />
-            <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground">
+            <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-medium text-muted-foreground">
               Avg order
             </th>
             <SortHeader label="Last order" field="last_order_date" align="right" {...sortProps} />
@@ -131,8 +118,8 @@ export default function CustomerTable({
                     </div>
                   </div>
                 </td>
-                {Array.from({ length: 5 }).map((__, j) => (
-                  <td key={j} className="px-6 py-4">
+                {Array.from({ length: 4 }).map((__, j) => (
+                  <td key={j} className="px-4 py-4">
                     <Skeleton className="ml-auto h-4 w-16" />
                   </td>
                 ))}
@@ -140,7 +127,7 @@ export default function CustomerTable({
             ))
           ) : customers.length === 0 ? (
             <tr>
-              <td colSpan={6} className="px-6 py-16 text-center">
+              <td colSpan={5} className="px-6 py-16 text-center">
                 <Users className="mx-auto mb-3 h-10 w-10 text-gray-300" />
                 <p className="text-sm font-medium text-gray-900">
                   No customers found
@@ -163,7 +150,7 @@ export default function CustomerTable({
                   className="cursor-pointer transition-colors hover:bg-gray-50"
                   onClick={() => router.push(`/customers/${c.id}`)}
                 >
-                  <td className="px-6 py-4">
+                  <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#662d91]/[0.08] text-xs font-semibold text-[#662d91]">
                         {initials(c.name || '')}
@@ -194,10 +181,7 @@ export default function CustomerTable({
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4">
-                    <TypeBadge customer={c} />
-                  </td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="whitespace-nowrap px-4 py-4 text-right">
                     <span className="text-sm font-semibold text-gray-900">
                       {orders}
                     </span>
@@ -205,13 +189,13 @@ export default function CustomerTable({
                       {orders === 1 ? 'order' : 'orders'}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-right text-sm text-gray-900">
+                  <td className="whitespace-nowrap px-4 py-4 text-right text-sm font-medium tabular-nums text-gray-900">
                     {formatCurrency(spent)}
                   </td>
-                  <td className="px-6 py-4 text-right text-sm text-gray-600">
+                  <td className="whitespace-nowrap px-4 py-4 text-right text-sm tabular-nums text-gray-600">
                     {orders > 0 ? formatCurrency(spent / orders) : '—'}
                   </td>
-                  <td className="px-6 py-4 text-right text-sm text-gray-600">
+                  <td className="whitespace-nowrap px-4 py-4 text-right text-sm text-gray-600">
                     {formatDate(c.last_order_date)}
                   </td>
                 </tr>

@@ -15,12 +15,9 @@ import {
   CustomerTypeFilter,
   FilterType,
 } from '@/components/modules/customer/types';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/layout/PageHeader';
 import { Search, X } from 'lucide-react';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 const LIMIT = 25;
@@ -104,15 +101,25 @@ export default function CustomersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-6 lg:p-8">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <PageHeader title="Customers">
-          <Button variant="outline" asChild>
-            <Link href="/customers/duplicates">Possible duplicates</Link>
-          </Button>
-        </PageHeader>
+    // On a laptop the page fits the window: the filter panel and the table
+    // scroll inside themselves. On a phone it scrolls as one page.
+    <div className="min-h-screen bg-background p-6 lg:h-svh lg:min-h-0 lg:overflow-hidden lg:p-8">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 lg:h-full">
+        <div className="flex shrink-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-2xl font-semibold tracking-tight">Customers</h1>
+          <div className="relative w-full sm:max-w-md">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search name, phone or email"
+              aria-label="Search customers"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-11 rounded-xl bg-card pl-11 text-[15px]"
+            />
+          </div>
+        </div>
 
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <div className="flex flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row">
           <CustomerFilterPanel
             type={customerType}
             onTypeChange={selectType}
@@ -126,19 +133,8 @@ export default function CustomersPage() {
             onLastOrderChange={setLastOrder}
           />
 
-          <main className="min-w-0 flex-1 space-y-4">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search name, phone or email"
-                aria-label="Search customers"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="h-12 rounded-xl bg-card pl-11 text-[15px]"
-              />
-            </div>
-
-            <div className="flex min-h-8 flex-wrap items-center gap-2">
+          <main className="flex min-w-0 flex-1 flex-col gap-4 lg:min-h-0">
+            <div className="flex min-h-8 shrink-0 flex-wrap items-center gap-2">
               {chips.map((chip) => (
                 <span
                   key={chip.key}
@@ -174,7 +170,7 @@ export default function CustomersPage() {
               </span>
             </div>
 
-            <Card className="gap-0 overflow-hidden py-0">
+            <Card className="flex h-[70svh] flex-col gap-0 overflow-hidden py-0 lg:h-auto lg:min-h-0 lg:flex-1">
               <CustomerResults
                 limit={LIMIT}
                 page={page}
