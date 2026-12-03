@@ -134,7 +134,7 @@ export default function CustomersPage() {
           />
 
           <main className="flex min-w-0 flex-1 flex-col lg:min-h-0">
-            <Card className="flex h-[70svh] flex-col gap-0 overflow-hidden py-0 lg:h-auto lg:min-h-0 lg:flex-1">
+            <Card className="flex h-[70svh] flex-col gap-0 overflow-hidden rounded-xl py-0 lg:h-auto lg:min-h-0 lg:flex-1">
               <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b px-5 py-2.5">
                 <span className="mr-2 text-sm text-muted-foreground">
                   {total == null ? '' : (
