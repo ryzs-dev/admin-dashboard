@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import CustomerTable from './CustomerTable';
 import { useCustomerList } from '@/hooks/useCustomer';
@@ -20,6 +21,7 @@ export default function CustomerResults({
   country,
   range,
   setPage,
+  onTotal,
   onSortChange,
 }: {
   limit: number;
@@ -32,6 +34,7 @@ export default function CustomerResults({
   country: CountryFilter;
   range?: Pick<Query, 'minSpent' | 'maxSpent' | 'minOrders' | 'maxOrders'>;
   setPage: (p: number) => void;
+  onTotal?: (total: number) => void;
   onSortChange: (field: CustomerSortField) => void;
 }) {
   const { customers, total, isLoading, isRefreshing, isError } =
@@ -46,6 +49,10 @@ export default function CustomerResults({
       country: country === 'all' ? undefined : country,
       ...range,
     });
+
+  useEffect(() => {
+    if (!isLoading) onTotal?.(total);
+  }, [isLoading, total, onTotal]);
 
   if (isError) {
     return (
