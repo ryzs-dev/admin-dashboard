@@ -51,6 +51,10 @@ export interface Query {
   status?: string | null;
   source?: string;
   order_type?: OrderType;
+  minSpent?: number;
+  maxSpent?: number;
+  minOrders?: number;
+  maxOrders?: number;
 }
 
 export type OrderType = 'all' | 'customer' | 'distributor';

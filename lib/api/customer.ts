@@ -146,34 +146,7 @@ export type CustomerSpending = {
   order_bands: SpendingBand[];
 };
 
-export type SpendingCustomer = {
-  id: UUID;
-  name: string | null;
-  phone_number: string;
-  orders: number;
-  spent: number;
-  last_order: string | null;
-};
-
 export async function getCustomerSpending(period: SpendingPeriod) {
   const { data } = await api.get<CustomerSpending>('/spending', { params: { period } });
-  return data;
-}
-
-export async function getCustomerSpendingList(params: {
-  period: SpendingPeriod;
-  min: number;
-  max: number | null;
-  minOrders: number;
-  maxOrders: number | null;
-  search?: string;
-  sortBy?: 'spent' | 'orders' | 'last_order';
-  sortDir?: 'asc' | 'desc';
-  offset: number;
-  limit: number;
-}) {
-  const { data } = await api.get<{ total: number; customers: SpendingCustomer[] }>('/spending/list', {
-    params: { ...params, max: params.max ?? undefined, maxOrders: params.maxOrders ?? undefined },
-  });
   return data;
 }

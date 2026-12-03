@@ -6,6 +6,7 @@ import {
   CustomerSortField,
   CustomerTypeFilter,
   FilterType,
+  Query,
 } from './types';
 
 export default function CustomerResults({
@@ -17,6 +18,7 @@ export default function CustomerResults({
   filter,
   type,
   country,
+  range,
   setPage,
   onSortChange,
 }: {
@@ -28,6 +30,7 @@ export default function CustomerResults({
   filter: FilterType;
   type: CustomerTypeFilter;
   country: CountryFilter;
+  range?: Pick<Query, 'minSpent' | 'maxSpent' | 'minOrders' | 'maxOrders'>;
   setPage: (p: number) => void;
   onSortChange: (field: CustomerSortField) => void;
 }) {
@@ -41,6 +44,7 @@ export default function CustomerResults({
       filter,
       type,
       country: country === 'all' ? undefined : country,
+      ...range,
     });
 
   if (isError) {
