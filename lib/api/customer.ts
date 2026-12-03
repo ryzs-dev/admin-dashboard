@@ -166,6 +166,9 @@ export async function getCustomerSpendingList(params: {
   max: number | null;
   minOrders: number;
   maxOrders: number | null;
+  search?: string;
+  sortBy?: 'spent' | 'orders' | 'last_order';
+  sortDir?: 'asc' | 'desc';
   offset: number;
   limit: number;
 }) {

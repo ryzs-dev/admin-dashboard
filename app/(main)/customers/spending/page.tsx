@@ -3,36 +3,60 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import useSWR from 'swr';
-import { ArrowLeft, Wallet } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Search, Wallet, X } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
 import {
-  getCustomerSpending,
-  getCustomerSpendingList,
-  SpendingBand,
-  SpendingPeriod,
-} from '@/lib/api/customer';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { getCustomerSpending, getCustomerSpendingList, SpendingPeriod } from '@/lib/api/customer';
 import { formatCurrency } from '@/lib/utils/currency';
 import { formatPhone } from '@/lib/utils/phone';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 50;
 
+type Range = { min: number; max: number | null };
+type GroupBy = 'spend' | 'orders';
+type SortField = 'spent' | 'orders' | 'last_order';
+
+// Same groups as the database function get_customer_spending. [min, max)
+const SPEND_RANGES: Range[] = [
+  { min: 0, max: 200 },
+  { min: 200, max: 400 },
+  { min: 400, max: 600 },
+  { min: 600, max: 1000 },
+  { min: 1000, max: 1500 },
+  { min: 1500, max: 2000 },
+  { min: 2000, max: null },
+];
+const ORDER_RANGES: Range[] = [
+  { min: 1, max: 2 },
+  { min: 2, max: 3 },
+  { min: 3, max: 4 },
+  { min: 4, max: 5 },
+  { min: 5, max: 6 },
+  { min: 6, max: 10 },
+  { min: 10, max: null },
+];
+
 const rm = (n: number) => `RM ${Math.round(n).toLocaleString('en-MY')}`;
 
-type GroupBy = 'spend' | 'orders';
+const spendLabel = (r: Range) =>
+  r.max == null ? `${rm(r.min)}+` : r.min === 0 ? `Under ${rm(r.max)}` : `${rm(r.min)} – ${rm(r.max)}`;
 
-const spendLabel = (b: Pick<SpendingBand, 'min' | 'max'>) =>
-  b.max == null ? `${rm(b.min)}+` : b.min === 0 ? `Under ${rm(b.max)}` : `${rm(b.min)} – ${rm(b.max)}`;
-
-// Order bands are [min, max): 6–10 means 6 to 9 orders.
-const ordersLabel = (b: Pick<SpendingBand, 'min' | 'max'>) =>
-  b.max == null
-    ? `${b.min}+ orders`
-    : b.max - b.min === 1
-      ? `${b.min} ${b.min === 1 ? 'order' : 'orders'}`
-      : `${b.min}–${b.max - 1} orders`;
+const ordersLabel = (r: Range) =>
+  r.max == null
+    ? `${r.min}+ orders`
+    : r.max - r.min === 1
+      ? `${r.min} ${r.min === 1 ? 'order' : 'orders'}`
+      : `${r.min}–${r.max - 1} orders`;
 
 function formatDate(value?: string | null) {
   if (!value) return '—';
@@ -50,44 +74,147 @@ function Stat({ label, value }: { label: string; value?: string }) {
   );
 }
 
+function SortHeader({
+  label,
+  field,
+  sortBy,
+  sortDir,
+  onSort,
+}: {
+  label: string;
+  field: SortField;
+  sortBy: SortField;
+  sortDir: 'asc' | 'desc';
+  onSort: (field: SortField) => void;
+}) {
+  const active = sortBy === field;
+  const Icon = !active ? ArrowUpDown : sortDir === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <th className="px-5 py-2.5 text-right font-medium">
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        className={cn(
+          'inline-flex items-center gap-1.5 transition-colors hover:text-foreground',
+          active && 'text-foreground'
+        )}
+      >
+        {label}
+        <Icon className={cn('h-3.5 w-3.5', !active && 'opacity-40')} />
+      </button>
+    </th>
+  );
+}
+
+function RangeSelect({
+  value,
+  ranges,
+  label,
+  anyLabel,
+  onChange,
+}: {
+  value: number | null;
+  ranges: Range[];
+  label: (r: Range) => string;
+  anyLabel: string;
+  onChange: (min: number | null) => void;
+}) {
+  return (
+    <Select
+      value={value == null ? 'any' : String(value)}
+      onValueChange={(v) => onChange(v === 'any' ? null : Number(v))}
+    >
+      <SelectTrigger className="h-10 sm:w-[170px]">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="any">{anyLabel}</SelectItem>
+        {[...ranges].reverse().map((r) => (
+          <SelectItem key={r.min} value={String(r.min)}>
+            {label(r)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export default function CustomerSpendingPage() {
   const [period, setPeriod] = useState<SpendingPeriod>('all');
   const [groupBy, setGroupBy] = useState<GroupBy>('spend');
-  const [bandMin, setBandMin] = useState<number | null>(null);
+  const [spendMin, setSpendMin] = useState<number | null>(null);
+  const [ordersMin, setOrdersMin] = useState<number | null>(null);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [sortBy, setSortBy] = useState<SortField>('spent');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [period, spendMin, ordersMin, debouncedSearch, sortBy, sortDir]);
 
   const { data: summary } = useSWR(['customer-spending', period], () => getCustomerSpending(period), {
     revalidateOnFocus: false,
   });
-  const bands = (groupBy === 'spend' ? summary?.bands : summary?.order_bands) ?? [];
-  const bandLabel = groupBy === 'spend' ? spendLabel : ordersLabel;
 
-  // Start on the top band; keep the chosen band when switching period.
-  useEffect(() => {
-    const top = (groupBy === 'spend' ? summary?.bands : summary?.order_bands)?.at(-1);
-    if (bandMin == null && top) setBandMin(top.min);
-  }, [summary, groupBy, bandMin]);
+  const spendRange = SPEND_RANGES.find((r) => r.min === spendMin) ?? null;
+  const ordersRange = ORDER_RANGES.find((r) => r.min === ordersMin) ?? null;
 
-  const band = bands.find((b) => b.min === bandMin);
   const { data: list, isLoading: listLoading } = useSWR(
-    band ? ['customer-spending-list', period, groupBy, band.min, band.max, page] : null,
+    [
+      'customer-spending-list',
+      period,
+      spendRange?.min,
+      ordersRange?.min,
+      debouncedSearch,
+      sortBy,
+      sortDir,
+      page,
+    ],
     () =>
       getCustomerSpendingList({
         period,
-        min: groupBy === 'spend' ? band!.min : 0,
-        max: groupBy === 'spend' ? band!.max : null,
-        minOrders: groupBy === 'orders' ? band!.min : 1,
-        maxOrders: groupBy === 'orders' ? band!.max : null,
+        min: spendRange?.min ?? 0,
+        max: spendRange?.max ?? null,
+        minOrders: ordersRange?.min ?? 1,
+        maxOrders: ordersRange?.max ?? null,
+        search: debouncedSearch || undefined,
+        sortBy,
+        sortDir,
         offset: page * PAGE_SIZE,
         limit: PAGE_SIZE,
       }),
     { keepPreviousData: true }
   );
 
+  const bands = (groupBy === 'spend' ? summary?.bands : summary?.order_bands) ?? [];
+  const bandLabel = groupBy === 'spend' ? spendLabel : ordersLabel;
+  const selectedMin = groupBy === 'spend' ? spendMin : ordersMin;
+  const selectBand = groupBy === 'spend' ? setSpendMin : setOrdersMin;
+
   const mostCustomers = Math.max(1, ...bands.map((b) => b.customers));
   const totalSpent = summary?.spent || 1;
   const total = list?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const filtered = spendRange || ordersRange || debouncedSearch;
+
+  const title =
+    [ordersRange && ordersLabel(ordersRange), spendRange && spendLabel(spendRange)].filter(Boolean).join(' · ') ||
+    'All customers';
+
+  const onSort = (field: SortField) => {
+    if (sortBy === field) setSortDir(sortDir === 'asc' ? 'desc' : 'asc');
+    else {
+      setSortBy(field);
+      setSortDir('desc');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background p-6 lg:p-8">
@@ -101,13 +228,7 @@ export default function CustomerSpendingPage() {
             Customers
           </Link>
           <PageHeader title="Spending" description="How much each customer has spent with Lunaa.">
-            <Tabs
-              value={period}
-              onValueChange={(value) => {
-                setPeriod(value as SpendingPeriod);
-                setPage(0);
-              }}
-            >
+            <Tabs value={period} onValueChange={(value) => setPeriod(value as SpendingPeriod)}>
               <TabsList>
                 <TabsTrigger value="all">All time</TabsTrigger>
                 <TabsTrigger value="12m">Last 12 months</TabsTrigger>
@@ -132,30 +253,19 @@ export default function CustomerSpendingPage() {
         </div>
 
         <section className="space-y-1">
-          <Tabs
-            value={groupBy}
-            onValueChange={(value) => {
-              setGroupBy(value as GroupBy);
-              setBandMin(null);
-              setPage(0);
-            }}
-            className="mb-3"
-          >
+          <Tabs value={groupBy} onValueChange={(value) => setGroupBy(value as GroupBy)} className="mb-3">
             <TabsList>
               <TabsTrigger value="spend">By spend</TabsTrigger>
               <TabsTrigger value="orders">By orders</TabsTrigger>
             </TabsList>
           </Tabs>
           {(summary ? [...bands].reverse() : []).map((b) => {
-            const active = b.min === bandMin;
+            const active = b.min === selectedMin;
             return (
               <button
                 key={b.min}
                 type="button"
-                onClick={() => {
-                  setBandMin(b.min);
-                  setPage(0);
-                }}
+                onClick={() => selectBand(active ? null : b.min)}
                 className={cn(
                   'grid w-full grid-cols-[7.5rem_1fr_auto] items-center gap-4 rounded-lg px-3 py-3 text-left transition-colors sm:grid-cols-[10rem_1fr_9rem_6rem]',
                   active ? 'bg-[#662d91]/[0.07]' : 'hover:bg-muted/60'
@@ -181,74 +291,126 @@ export default function CustomerSpendingPage() {
           {!summary && <p className="px-3 py-10 text-sm text-muted-foreground">Loading…</p>}
         </section>
 
-        {band && (
-          <section className="overflow-hidden rounded-xl border bg-card">
-            <div className="flex items-baseline justify-between border-b px-5 py-4">
-              <h2 className="font-semibold">{bandLabel(band)}</h2>
+        <section className="overflow-hidden rounded-xl border bg-card">
+          <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-baseline gap-3 px-1">
+              <h2 className="font-semibold">{title}</h2>
               <span className="text-sm text-muted-foreground">{total.toLocaleString()} customers</span>
+              {filtered && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSpendMin(null);
+                    setOrdersMin(null);
+                    setSearch('');
+                  }}
+                  className="inline-flex items-center gap-1 text-sm text-[#662d91] hover:underline"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Clear
+                </button>
+              )}
             </div>
-            {listLoading && !list ? (
-              <p className="px-5 py-10 text-sm text-muted-foreground">Loading…</p>
-            ) : !list?.customers.length ? (
-              <div className="px-5 py-14 text-center">
-                <Wallet className="mx-auto mb-2 h-7 w-7 text-muted-foreground/50" />
-                <p className="text-sm font-medium">No customers here</p>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="relative sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search name or phone"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="h-10 pl-9"
+                />
               </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-left text-xs text-muted-foreground">
-                      <th className="px-5 py-2.5 font-medium">Customer</th>
-                      <th className="px-3 py-2.5 text-right font-medium">Orders</th>
-                      <th className="px-3 py-2.5 text-right font-medium">Spent</th>
-                      <th className="px-5 py-2.5 text-right font-medium">Last order</th>
+              <RangeSelect
+                value={spendMin}
+                ranges={SPEND_RANGES}
+                label={spendLabel}
+                anyLabel="Any spend"
+                onChange={setSpendMin}
+              />
+              <RangeSelect
+                value={ordersMin}
+                ranges={ORDER_RANGES}
+                label={ordersLabel}
+                anyLabel="Any orders"
+                onChange={setOrdersMin}
+              />
+            </div>
+          </div>
+
+          {listLoading && !list ? (
+            <p className="px-5 py-10 text-sm text-muted-foreground">Loading…</p>
+          ) : !list?.customers.length ? (
+            <div className="px-5 py-14 text-center">
+              <Wallet className="mx-auto mb-2 h-7 w-7 text-muted-foreground/50" />
+              <p className="text-sm font-medium">No customers match</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] table-fixed text-sm">
+                <colgroup>
+                  <col />
+                  <col className="w-36" />
+                  <col className="w-44" />
+                  <col className="w-44" />
+                </colgroup>
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="px-5 py-2.5 font-medium">Customer</th>
+                    <SortHeader label="Orders" field="orders" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
+                    <SortHeader label="Spent" field="spent" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
+                    <SortHeader
+                      label="Last order"
+                      field="last_order"
+                      sortBy={sortBy}
+                      sortDir={sortDir}
+                      onSort={onSort}
+                    />
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.customers.map((c) => (
+                    <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30">
+                      <td className="truncate px-5 py-3">
+                        <Link href={`/customers/${c.id}`} className="font-medium hover:underline">
+                          {c.name || 'Unnamed customer'}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">{formatPhone(c.phone_number)}</p>
+                      </td>
+                      <td className="px-5 py-3 text-right tabular-nums">{c.orders}</td>
+                      <td className="px-5 py-3 text-right font-medium tabular-nums">
+                        {formatCurrency(Number(c.spent))}
+                      </td>
+                      <td className="px-5 py-3 text-right whitespace-nowrap text-muted-foreground">
+                        {formatDate(c.last_order)}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {list.customers.map((c) => (
-                      <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30">
-                        <td className="px-5 py-3">
-                          <Link href={`/customers/${c.id}`} className="font-medium hover:underline">
-                            {c.name || 'Unnamed customer'}
-                          </Link>
-                          <p className="text-xs text-muted-foreground">{formatPhone(c.phone_number)}</p>
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums">{c.orders}</td>
-                        <td className="px-3 py-3 text-right font-medium tabular-nums">
-                          {formatCurrency(Number(c.spent))}
-                        </td>
-                        <td className="px-5 py-3 text-right whitespace-nowrap text-muted-foreground">
-                          {formatDate(c.last_order)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {total > PAGE_SIZE && (
+            <div className="flex items-center justify-between border-t px-5 py-3">
+              <p className="text-xs text-muted-foreground">
+                Page {page + 1} of {pages}
+              </p>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((n) => n - 1)}>
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page + 1 >= pages}
+                  onClick={() => setPage((n) => n + 1)}
+                >
+                  Next
+                </Button>
               </div>
-            )}
-            {total > PAGE_SIZE && (
-              <div className="flex items-center justify-between border-t px-5 py-3">
-                <p className="text-xs text-muted-foreground">
-                  Page {page + 1} of {pages}
-                </p>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((n) => n - 1)}>
-                    Previous
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page + 1 >= pages}
-                    onClick={() => setPage((n) => n + 1)}
-                  >
-                    Next
-                  </Button>
-                </div>
-              </div>
-            )}
-          </section>
-        )}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
