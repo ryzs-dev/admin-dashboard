@@ -36,7 +36,12 @@ function SortHeader({
   const Icon = !isActive ? ArrowUpDown : sortOrder === 'asc' ? ArrowUp : ArrowDown;
 
   return (
-    <th className={cn('whitespace-nowrap px-4 py-3', align === 'right' && 'text-right')}>
+    <th
+      className={cn(
+        'whitespace-nowrap py-3 align-middle',
+        align === 'right' ? 'px-4 text-right' : 'px-5 text-left'
+      )}
+    >
       <button
         type="button"
         onClick={() => onSortChange(field)}
@@ -45,8 +50,9 @@ function SortHeader({
           isActive ? 'text-foreground' : 'text-muted-foreground'
         )}
       >
+        {align === 'right' && <Icon className={cn('h-3.5 w-3.5', !isActive && 'opacity-40')} />}
         {label}
-        <Icon className={cn('h-3.5 w-3.5', !isActive && 'opacity-40')} />
+        {align !== 'right' && <Icon className={cn('h-3.5 w-3.5', !isActive && 'opacity-40')} />}
       </button>
     </th>
   );
@@ -94,8 +100,10 @@ export default function CustomerTable({
             <SortHeader label="Customer" field="name" {...sortProps} />
             <SortHeader label="Orders" field="total_purchase_count" align="right" {...sortProps} />
             <SortHeader label="Total spent" field="total_amount_spent" align="right" {...sortProps} />
-            <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-medium text-muted-foreground">
-              Avg order
+            <th className="whitespace-nowrap px-4 py-3 text-right align-middle">
+              <span className="inline-flex items-center text-xs font-medium text-muted-foreground">
+                Avg order
+              </span>
             </th>
             <SortHeader label="Last order" field="last_order_date" align="right" {...sortProps} />
           </tr>

@@ -133,44 +133,43 @@ export default function CustomersPage() {
             onLastOrderChange={setLastOrder}
           />
 
-          <main className="flex min-w-0 flex-1 flex-col gap-4 lg:min-h-0">
-            <div className="flex min-h-8 shrink-0 flex-wrap items-center gap-2">
-              {chips.map((chip) => (
-                <span
-                  key={chip.key}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#662d91] py-1 pl-3 pr-1 text-sm font-medium text-white"
-                >
-                  {chip.label}
+          <main className="flex min-w-0 flex-1 flex-col lg:min-h-0">
+            <Card className="flex h-[70svh] flex-col gap-0 overflow-hidden py-0 lg:h-auto lg:min-h-0 lg:flex-1">
+              <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b px-5 py-2.5">
+                <span className="mr-2 text-sm text-muted-foreground">
+                  {total == null ? '' : (
+                    <>
+                      <span className="font-semibold text-foreground">{total.toLocaleString()}</span>{' '}
+                      {total === 1 ? 'customer' : 'customers'}
+                    </>
+                  )}
+                </span>
+                {chips.map((chip) => (
+                  <span
+                    key={chip.key}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#662d91] py-1 pl-3 pr-1 text-sm font-medium text-white"
+                  >
+                    {chip.label}
+                    <button
+                      type="button"
+                      onClick={chip.clear}
+                      aria-label={`Remove ${chip.label}`}
+                      className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white/20"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                ))}
+                {(chips.length > 0 || search) && (
                   <button
                     type="button"
-                    onClick={chip.clear}
-                    aria-label={`Remove ${chip.label}`}
-                    className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white/20"
+                    onClick={clearAll}
+                    className="ml-auto px-1 text-sm font-medium text-[#662d91] hover:underline"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    Clear all
                   </button>
-                </span>
-              ))}
-              {(chips.length > 0 || search) && (
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="px-1 text-sm font-medium text-[#662d91] hover:underline"
-                >
-                  Clear all
-                </button>
-              )}
-              <span className="ml-auto text-sm text-muted-foreground">
-                {total == null ? '' : (
-                  <>
-                    <span className="font-semibold text-foreground">{total.toLocaleString()}</span>{' '}
-                    {total === 1 ? 'customer' : 'customers'}
-                  </>
                 )}
-              </span>
-            </div>
-
-            <Card className="flex h-[70svh] flex-col gap-0 overflow-hidden py-0 lg:h-auto lg:min-h-0 lg:flex-1">
+              </div>
               <CustomerResults
                 limit={LIMIT}
                 page={page}
