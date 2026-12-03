@@ -21,8 +21,18 @@ const PAGE_SIZE = 50;
 
 const rm = (n: number) => `RM ${Math.round(n).toLocaleString('en-MY')}`;
 
-const bandLabel = (b: Pick<SpendingBand, 'min' | 'max'>) =>
+type GroupBy = 'spend' | 'orders';
+
+const spendLabel = (b: Pick<SpendingBand, 'min' | 'max'>) =>
   b.max == null ? `${rm(b.min)}+` : b.min === 0 ? `Under ${rm(b.max)}` : `${rm(b.min)} – ${rm(b.max)}`;
+
+// Order bands are [min, max): 6–10 means 6 to 9 orders.
+const ordersLabel = (b: Pick<SpendingBand, 'min' | 'max'>) =>
+  b.max == null
+    ? `${b.min}+ orders`
+    : b.max - b.min === 1
+      ? `${b.min} ${b.min === 1 ? 'order' : 'orders'}`
+      : `${b.min}–${b.max - 1} orders`;
 
 function formatDate(value?: string | null) {
   if (!value) return '—';
@@ -42,28 +52,32 @@ function Stat({ label, value }: { label: string; value?: string }) {
 
 export default function CustomerSpendingPage() {
   const [period, setPeriod] = useState<SpendingPeriod>('all');
+  const [groupBy, setGroupBy] = useState<GroupBy>('spend');
   const [bandMin, setBandMin] = useState<number | null>(null);
   const [page, setPage] = useState(0);
 
   const { data: summary } = useSWR(['customer-spending', period], () => getCustomerSpending(period), {
     revalidateOnFocus: false,
   });
-  const bands = summary?.bands ?? [];
+  const bands = (groupBy === 'spend' ? summary?.bands : summary?.order_bands) ?? [];
+  const bandLabel = groupBy === 'spend' ? spendLabel : ordersLabel;
 
   // Start on the top band; keep the chosen band when switching period.
   useEffect(() => {
-    const top = summary?.bands.at(-1);
+    const top = (groupBy === 'spend' ? summary?.bands : summary?.order_bands)?.at(-1);
     if (bandMin == null && top) setBandMin(top.min);
-  }, [summary, bandMin]);
+  }, [summary, groupBy, bandMin]);
 
   const band = bands.find((b) => b.min === bandMin);
   const { data: list, isLoading: listLoading } = useSWR(
-    band ? ['customer-spending-list', period, band.min, band.max, page] : null,
+    band ? ['customer-spending-list', period, groupBy, band.min, band.max, page] : null,
     () =>
       getCustomerSpendingList({
         period,
-        min: band!.min,
-        max: band!.max,
+        min: groupBy === 'spend' ? band!.min : 0,
+        max: groupBy === 'spend' ? band!.max : null,
+        minOrders: groupBy === 'orders' ? band!.min : 1,
+        maxOrders: groupBy === 'orders' ? band!.max : null,
         offset: page * PAGE_SIZE,
         limit: PAGE_SIZE,
       }),
@@ -102,14 +116,36 @@ export default function CustomerSpendingPage() {
           </PageHeader>
         </div>
 
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-6 sm:grid-cols-5">
           <Stat label="Customers" value={summary?.customers.toLocaleString()} />
+          <Stat
+            label="Ordered again"
+            value={
+              summary && summary.customers
+                ? `${summary.repeat_customers.toLocaleString()} · ${Math.round((summary.repeat_customers / summary.customers) * 100)}%`
+                : undefined
+            }
+          />
           <Stat label="Typical spend" value={summary?.median != null ? rm(summary.median) : undefined} />
           <Stat label="Top 10% spent" value={summary?.top10 != null ? `${rm(summary.top10)}+` : undefined} />
           <Stat label="Top 1% spent" value={summary?.top1 != null ? `${rm(summary.top1)}+` : undefined} />
         </div>
 
         <section className="space-y-1">
+          <Tabs
+            value={groupBy}
+            onValueChange={(value) => {
+              setGroupBy(value as GroupBy);
+              setBandMin(null);
+              setPage(0);
+            }}
+            className="mb-3"
+          >
+            <TabsList>
+              <TabsTrigger value="spend">By spend</TabsTrigger>
+              <TabsTrigger value="orders">By orders</TabsTrigger>
+            </TabsList>
+          </Tabs>
           {(summary ? [...bands].reverse() : []).map((b) => {
             const active = b.min === bandMin;
             return (

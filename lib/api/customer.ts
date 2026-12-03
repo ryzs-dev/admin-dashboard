@@ -140,7 +140,10 @@ export type CustomerSpending = {
   median: number | null;
   top10: number | null;
   top1: number | null;
+  orders: number;
+  repeat_customers: number;
   bands: SpendingBand[];
+  order_bands: SpendingBand[];
 };
 
 export type SpendingCustomer = {
@@ -161,11 +164,13 @@ export async function getCustomerSpendingList(params: {
   period: SpendingPeriod;
   min: number;
   max: number | null;
+  minOrders: number;
+  maxOrders: number | null;
   offset: number;
   limit: number;
 }) {
   const { data } = await api.get<{ total: number; customers: SpendingCustomer[] }>('/spending/list', {
-    params: { ...params, max: params.max ?? undefined },
+    params: { ...params, max: params.max ?? undefined, maxOrders: params.maxOrders ?? undefined },
   });
   return data;
 }
