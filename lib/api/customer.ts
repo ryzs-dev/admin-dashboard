@@ -129,3 +129,43 @@ export async function deleteCustomer(id: UUID) {
   const { data } = await api.delete(`/${id}`);
   return data;
 }
+
+export type SpendingPeriod = 'all' | '12m';
+
+export type SpendingBand = { min: number; max: number | null; customers: number; spent: number };
+
+export type CustomerSpending = {
+  customers: number;
+  spent: number;
+  median: number | null;
+  top10: number | null;
+  top1: number | null;
+  bands: SpendingBand[];
+};
+
+export type SpendingCustomer = {
+  id: UUID;
+  name: string | null;
+  phone_number: string;
+  orders: number;
+  spent: number;
+  last_order: string | null;
+};
+
+export async function getCustomerSpending(period: SpendingPeriod) {
+  const { data } = await api.get<CustomerSpending>('/spending', { params: { period } });
+  return data;
+}
+
+export async function getCustomerSpendingList(params: {
+  period: SpendingPeriod;
+  min: number;
+  max: number | null;
+  offset: number;
+  limit: number;
+}) {
+  const { data } = await api.get<{ total: number; customers: SpendingCustomer[] }>('/spending/list', {
+    params: { ...params, max: params.max ?? undefined },
+  });
+  return data;
+}

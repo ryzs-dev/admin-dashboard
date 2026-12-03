@@ -106,6 +106,9 @@ export default function CustomersPage() {
           description="See who buys again and how many times they have ordered."
         >
           <Button variant="outline" asChild>
+            <Link href="/customers/spending">Spending</Link>
+          </Button>
+          <Button variant="outline" asChild>
             <Link href="/customers/duplicates">Possible duplicates</Link>
           </Button>
         </PageHeader>
