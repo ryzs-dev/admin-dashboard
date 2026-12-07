@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { SalesReport } from '@/types/sales-report';
+import { SalesCosts, SalesReport } from '@/types/sales-report';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001';
 
@@ -28,6 +28,15 @@ export async function saveSalesTarget(month: string, target: number | null) {
     return data as SalesReport;
   } catch (error) {
     throw apiError(error, 'Couldn’t save the target');
+  }
+}
+
+export async function saveSalesCosts(month: string, costs: SalesCosts) {
+  try {
+    const { data } = await api.put('/costs', { month, costs });
+    return data as SalesReport;
+  } catch (error) {
+    throw apiError(error, 'Couldn’t save the costs');
   }
 }
 

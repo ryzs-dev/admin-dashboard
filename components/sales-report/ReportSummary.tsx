@@ -11,6 +11,7 @@ import { formatCurrency } from '@/lib/utils/currency';
 import { Panel } from '@/components/dashboard/Panel';
 import { SalesReport } from '@/types/sales-report';
 import { saveSalesTarget } from '@/lib/api/sales-report';
+import { SpendCell } from './SpendCell';
 
 export const pct = (n: number | null | undefined) => (n == null ? '—' : `${n.toFixed(2)}%`);
 export const roasText = (n: number | null | undefined) => (n == null ? '—' : n.toFixed(2));
@@ -193,16 +194,16 @@ export function ReportSummary({
           : ' '}
       </Cell>
       <TargetCell report={report} isLoading={isLoading} onSaved={onSaved} />
-      <Cell label="Total ad spent" value={formatCurrency(t?.ad_spend ?? 0)} isLoading={isLoading}>
-        {t?.messages ? `${t.messages.toLocaleString()} messages · ${formatCurrency(t.cost_per_message ?? 0)} each` : report?.ad_account ? 'No ad spend this month' : 'Meta ads not connected'}
-      </Cell>
+      <SpendCell report={report} isLoading={isLoading} onSaved={onSaved} />
       <Cell
         label="ROAS"
         value={roasText(roas)}
         tone={roas == null ? null : roas >= 2 ? 'good' : 'bad'}
         isLoading={isLoading}
       >
-        {t?.group_buy_orders ? 'Sales without group buy ÷ ad spend' : 'All sales ÷ ad spend'}
+        {t?.group_buy_orders && report?.costs?.group_buy == null
+          ? 'Sales without group buy ÷ ad spend'
+          : 'All sales ÷ total ad spent'}
       </Cell>
       <Cell label="Repeat order" value={pct(t?.repeat_pct)} isLoading={isLoading}>
         {t ? `${t.wa_repeat} of ${t.wa_orders} chat orders` : ' '}

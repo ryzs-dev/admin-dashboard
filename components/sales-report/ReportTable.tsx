@@ -74,7 +74,7 @@ const GROUPS: { label: string; cols: Col[] }[] = [
       {
         key: 'roas',
         label: 'ROAS',
-        title: 'Sales without group buy ÷ ad spend. Green at 2 or more.',
+        title: 'Each day: sales without group buy ÷ Meta ad spend. Total: sales ÷ total ad spent, with the costs entered for the month. Green at 2 or more.',
         value: (r) => (r.roas == null ? null : roasText(r.roas)),
         tone: (r) => (r.roas == null ? null : r.roas >= 2 ? 'good' : 'bad'),
       },

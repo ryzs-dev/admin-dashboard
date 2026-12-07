@@ -29,12 +29,23 @@ export type SalesReportRow = {
   aov: number | null;
 };
 
+// Costs staff enter themselves for the month; null means not entered. Meta ad spend comes from Meta.
+export type SalesCosts = {
+  shopee_ads: number | null;
+  lazada_ads: number | null;
+  tiktok_ads: number | null;
+  group_buy: number | null;
+};
+
 export type SalesReport = {
   month: string;
   from: string;
   to: string;
   ad_account: { id: string; name: string | null; currency: string | null } | null;
   target: number | null;
+  costs: SalesCosts;
+  // Meta ad spend plus the costs entered.
+  total_spend: number;
   to_pick_up: number | null;
   days_left: number;
   sales_per_day_needed: number | null;
