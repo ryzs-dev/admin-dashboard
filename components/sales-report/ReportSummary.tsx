@@ -186,7 +186,11 @@ export function ReportSummary({
   return (
     <Panel className="grid grid-cols-2 gap-px overflow-hidden bg-border lg:grid-cols-4 [&>*]:bg-card">
       <Cell label="Total sales" value={formatCurrency(t?.sales ?? 0)} lead isLoading={isLoading}>
-        {t ? `${t.orders.toLocaleString()} orders · Chat ${formatCurrency(t.wa_sales)} · Shopee/LZD ${formatCurrency(t.mp_sales)}` : ' '}
+        {t
+          ? `${t.orders.toLocaleString()} orders · Chat ${formatCurrency(t.wa_sales)} · Shopee/LZD ${formatCurrency(t.mp_sales)}${
+              t.group_buy_orders ? ` · Group buy ${formatCurrency(t.group_buy_sales)}` : ''
+            }`
+          : ' '}
       </Cell>
       <TargetCell report={report} isLoading={isLoading} onSaved={onSaved} />
       <Cell label="Total ad spent" value={formatCurrency(t?.ad_spend ?? 0)} isLoading={isLoading}>
@@ -198,7 +202,7 @@ export function ReportSummary({
         tone={roas == null ? null : roas >= 2 ? 'good' : 'bad'}
         isLoading={isLoading}
       >
-        All sales ÷ ad spend
+        {t?.group_buy_orders ? 'Sales without group buy ÷ ad spend' : 'All sales ÷ ad spend'}
       </Cell>
       <Cell label="Repeat order" value={pct(t?.repeat_pct)} isLoading={isLoading}>
         {t ? `${t.wa_repeat} of ${t.wa_orders} chat orders` : ' '}

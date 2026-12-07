@@ -50,6 +50,12 @@ export async function getOrderSummary(orderType?: OrderType) {
   return data as Record<'all' | OrderStatusGroup, number>;
 }
 
+// Marks orders as group buy (sold through an influencer), or takes the mark off.
+export async function setGroupBuy(ids: string[], groupBuy: boolean) {
+  const { data } = await api.post('/group-buy', { ids, group_buy: groupBuy });
+  return data as { success: boolean; updated: number };
+}
+
 export async function getOrderById(id: UUID) {
   const { data } = await api.get(`/${id}`);
   return data;

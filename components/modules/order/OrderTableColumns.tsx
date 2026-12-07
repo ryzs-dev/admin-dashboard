@@ -20,6 +20,7 @@ import {
   Truck,
   PauseCircle,
   PlayCircle,
+  Users,
 } from 'lucide-react';
 import { CHAT_CHANNEL_LABELS, isMarketplaceOrder, MARKETPLACE_LABELS, Order } from './types';
 import {
@@ -42,6 +43,7 @@ interface ColumnActions {
   onCopy: (value: string, label: string) => void;
   onSendTracking: (orderId: string) => void;
   onToggleHold: (order: Order) => void;
+  onToggleGroupBuy: (order: Order) => void;
 }
 
 // Mirrors ORDER_STATUS_GROUPS in lunaa-agent's orders module.
@@ -240,6 +242,15 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
               { day: 'numeric', month: 'short', year: 'numeric' }
             )}
           </p>
+          {order.is_group_buy && (
+            <span
+              title="Sold through an influencer. Counted as group buy in the Sales report, not as a chat order."
+              className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800"
+            >
+              <Users className="h-3 w-3" />
+              Group buy
+            </span>
+          )}
         </div>
       );
     },
@@ -437,6 +448,12 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
                     <PauseCircle className="mr-2 h-4 w-4" />
                   )}
                   {order.autopilot_hold ? 'Release to Autopilot' : 'Hold from Autopilot'}
+                </DropdownMenuItem>
+              )}
+              {!isMarketplaceOrder(order) && (
+                <DropdownMenuItem onClick={() => actions.onToggleGroupBuy(order)}>
+                  <Users className="mr-2 h-4 w-4" />
+                  {order.is_group_buy ? 'Not a group buy' : 'Mark as group buy'}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem

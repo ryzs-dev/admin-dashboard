@@ -60,6 +60,13 @@ const GROUPS: { label: string; cols: Col[] }[] = [
     ],
   },
   {
+    label: 'Group buy',
+    cols: [
+      { key: 'gb_orders', label: 'Orders', title: 'Orders marked as group buy (sold through an influencer)', value: (r) => count(r.group_buy_orders) },
+      { key: 'gb_sales', label: 'Sales (RM)', value: (r) => money(r.group_buy_sales) },
+    ],
+  },
+  {
     label: 'All channels',
     cols: [
       { key: 'orders', label: 'Total orders', value: (r) => count(r.orders), strong: true },
@@ -67,7 +74,7 @@ const GROUPS: { label: string; cols: Col[] }[] = [
       {
         key: 'roas',
         label: 'ROAS',
-        title: 'Sales ÷ ad spend. Green at 2 or more.',
+        title: 'Sales without group buy ÷ ad spend. Green at 2 or more.',
         value: (r) => (r.roas == null ? null : roasText(r.roas)),
         tone: (r) => (r.roas == null ? null : r.roas >= 2 ? 'good' : 'bad'),
       },
@@ -125,7 +132,7 @@ export function ReportTable({
       <PanelHeader title="Day by day" meta="Malaysia time" />
       <div className="px-2 pb-2 pt-1">
         <div className="relative max-h-[640px] overflow-auto">
-          <table className="w-full min-w-[1280px] text-sm">
+          <table className="w-full min-w-[1420px] text-sm">
             <thead>
               <tr>
                 <th rowSpan={2} className={cn(HEAD, 'left-0 top-0 z-20 py-2 text-left align-bottom shadow-[inset_0_-1px_0_var(--border)]')}>

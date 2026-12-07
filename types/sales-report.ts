@@ -9,6 +9,9 @@ export type SalesReportRow = {
   wa_sales: number;
   distributor_orders: number;
   distributor_sales: number;
+  // Orders an influencer brought in: in total orders and sales, not in the chat figures or ROAS.
+  group_buy_orders: number;
+  group_buy_sales: number;
   shopee_orders: number;
   lazada_orders: number;
   mp_new: number;

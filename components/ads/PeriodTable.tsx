@@ -62,7 +62,7 @@ export function PeriodTable({
                 <th className={cn(TH, 'text-right')}>Ad spend</th>
                 <th className={cn(TH, 'text-right')}>Chats started</th>
                 <th className={cn(TH, 'text-right')}>Cost per chat</th>
-                <th className={cn(TH, 'text-right')} title="Orders sold in chat (WhatsApp, Messenger, Instagram), not distributor, Shopee or Lazada">
+                <th className={cn(TH, 'text-right')} title="Orders sold in chat (WhatsApp, Messenger, Instagram), not distributor, group buy, Shopee or Lazada">
                   Chat orders
                 </th>
                 <th className={cn(TH, 'text-right')}>Chat sales</th>

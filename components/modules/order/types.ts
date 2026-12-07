@@ -22,6 +22,8 @@ export interface Order {
   buyer_name?: string | null;
   agent_name?: string | null;
   autopilot_hold?: boolean;
+  // Sold through an influencer's group buy: counted apart from chat sales in the reports.
+  is_group_buy?: boolean;
   order_receipts?: OrderReceiptSummary[];
 }
 

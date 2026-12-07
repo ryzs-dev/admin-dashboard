@@ -24,7 +24,7 @@ import {
 } from '@tanstack/react-table';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Plus, Search, Send, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Plus, Search, Send, Users, X } from 'lucide-react';
 import { createColumns } from './OrderTableColumns';
 import { toast } from 'sonner';
 import { useMessage } from '@/hooks/useMessage';
@@ -34,11 +34,11 @@ import { useQuery, useQueryClient, UseQueryOptions } from '@tanstack/react-query
 import DeleteDialog from '../alert/DeleteDialog';
 import { UUID } from 'crypto';
 import { useOrders } from '@/hooks/useOrders';
-import { Order } from './types';
+import { isMarketplaceOrder, Order } from './types';
 import { cn } from '@/lib/utils';
 import { setAutopilotHold } from '@/lib/api/autopilot';
 import { UnmatchedReceiptsButton } from '../receipts/UnmatchedReceipts';
-import { createBulkOrder, getOrderSummary, OrderStatusGroup } from '@/lib/api/order';
+import { createBulkOrder, getOrderSummary, OrderStatusGroup, setGroupBuy } from '@/lib/api/order';
 import { BOOKABLE_COURIERS } from '../parcel-daily/couriers';
 import { useParcelDailySettings } from '@/hooks/useParcelDaily';
 
@@ -133,6 +133,7 @@ export function OrderTable({
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [isBulkShipping, setIsBulkShipping] = useState(false);
+  const [isMarkingGroupBuy, setIsMarkingGroupBuy] = useState(false);
   const { settings: parcelDailySettings } = useParcelDailySettings();
   const [bulkCourier, setBulkCourier] = useState('spx');
   const defaultBulkCourier = parcelDailySettings?.defaults.courier;
@@ -303,6 +304,25 @@ export function OrderTable({
     }
   };
 
+  // Group buy orders are counted apart from chat sales in the Sales report.
+  const changeGroupBuy = useCallback(
+    async (orders: Order[], groupBuy: boolean) => {
+      if (!orders.length) return;
+      setIsMarkingGroupBuy(true);
+      try {
+        await setGroupBuy(orders.map((o) => o.id), groupBuy);
+        const what = orders.length === 1 ? orders[0].order_number : `${orders.length} orders`;
+        toast.success(groupBuy ? `${what} marked as group buy.` : `${what} no longer group buy.`);
+        await refreshOrders();
+      } catch {
+        toast.error('Couldn’t change group buy. Please try again.');
+      } finally {
+        setIsMarkingGroupBuy(false);
+      }
+    },
+    [refreshOrders]
+  );
+
   const columns = useMemo(
     () =>
       createColumns({
@@ -330,8 +350,9 @@ export function OrderTable({
             toast.error(error instanceof Error ? error.message : 'Couldn’t change the hold');
           }
         },
+        onToggleGroupBuy: (order) => changeGroupBuy([order], !order.is_group_buy),
       }),
-    [router, handleSendTracking, refreshOrders]
+    [router, handleSendTracking, refreshOrders, changeGroupBuy]
   );
 
   const total = data?.pagination?.total ?? 0;
@@ -352,6 +373,9 @@ export function OrderTable({
 
   const selectedRows = table.getSelectedRowModel().rows;
   const hasSelection = selectedRows.length > 0;
+  // Shopee and Lazada orders are their own channel and can't be a group buy.
+  const groupBuyChoices = selectedRows.map((r) => r.original).filter((o) => !isMarketplaceOrder(o));
+  const allGroupBuy = groupBuyChoices.length > 0 && groupBuyChoices.every((o) => o.is_group_buy);
 
   const handleCreateBulkShipments = async () => {
     const ids = selectedRows.map((r) => r.original.id);
@@ -506,6 +530,7 @@ export function OrderTable({
                 <SelectItem value="instagram">Instagram</SelectItem>
                 <SelectItem value="shopee">Shopee</SelectItem>
                 <SelectItem value="lazada">Lazada</SelectItem>
+                <SelectItem value="group_buy">Group buy</SelectItem>
               </SelectContent>
             </Select>
 
@@ -754,6 +779,18 @@ export function OrderTable({
                 <Send className="h-3.5 w-3.5" />
                 Send tracking
               </Button>
+              {groupBuyChoices.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-9 gap-1.5 bg-background"
+                  disabled={isMarkingGroupBuy}
+                  onClick={() => changeGroupBuy(groupBuyChoices, !allGroupBuy)}
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  {allGroupBuy ? 'Not group buy' : 'Mark as group buy'}
+                </Button>
+              )}
             </div>
           </div>
         </div>
