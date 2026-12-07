@@ -16,6 +16,7 @@ import {
   Store,
   Bot,
   Settings,
+  ClipboardList,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -88,6 +89,7 @@ function CRMSidebar() {
       items: [
         { id: 'ads', label: 'Ads', icon: Megaphone, href: '/ads' },
         { id: 'pages', label: 'Pages', icon: ThumbsUp, href: '/pages' },
+        { id: 'survey', label: 'Survey', icon: ClipboardList, href: '/survey' },
       ],
     },
     {
