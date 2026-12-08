@@ -6,7 +6,7 @@ export interface DashboardStatsDTO {
   mtd_revenue: number;
 }
 
-export type SalesChannel = 'whatsapp' | 'messenger' | 'instagram' | 'shopee' | 'lazada';
+export type SalesChannel = 'whatsapp' | 'messenger' | 'instagram' | 'shopee' | 'lazada' | 'website';
 
 export type ChannelTotalsDTO = Record<
   SalesChannel,
@@ -19,6 +19,7 @@ export const EMPTY_CHANNEL_TOTALS: ChannelTotalsDTO = {
   instagram: { orders: 0, revenue: 0 },
   shopee: { orders: 0, revenue: 0 },
   lazada: { orders: 0, revenue: 0 },
+  website: { orders: 0, revenue: 0 },
 };
 
 export interface RepeatOrderValueDTO {

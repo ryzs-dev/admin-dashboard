@@ -27,12 +27,13 @@ export interface Order {
   order_receipts?: OrderReceiptSummary[];
 }
 
-export type OrderSource = 'whatsapp' | 'messenger' | 'instagram' | 'shopee' | 'lazada';
+export type OrderSource = 'whatsapp' | 'messenger' | 'instagram' | 'shopee' | 'lazada' | 'website';
 
-// Chat channels other than WhatsApp, which is the default and goes unlabelled.
+// Channels other than WhatsApp (the default, unlabelled) whose orders have a customer record.
 export const CHAT_CHANNEL_LABELS: Partial<Record<OrderSource, string>> = {
   messenger: 'Messenger',
   instagram: 'Instagram',
+  website: 'Website',
 };
 
 export const MARKETPLACE_LABELS: Partial<Record<OrderSource, string>> = {

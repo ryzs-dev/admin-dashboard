@@ -14,6 +14,9 @@ export type SalesReportRow = {
   group_buy_sales: number;
   shopee_orders: number;
   lazada_orders: number;
+  // Paid orders from lunaawomencare.com: in total orders and sales, not in the chat figures.
+  website_orders: number;
+  website_sales: number;
   mp_new: number;
   mp_repeat: number;
   mp_sales: number;

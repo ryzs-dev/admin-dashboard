@@ -5,13 +5,14 @@ import { formatCurrency } from '@/lib/utils/currency';
 import { ChannelTotalsDTO, SalesChannel } from '@/types/stats';
 import { Panel, PanelHeader } from './Panel';
 
-// Messenger and Instagram only take a row once they have an order in the period.
+// Messenger, Instagram and Website only take a row once they have an order in the period.
 const CHANNELS: { key: SalesChannel; label: string; logo: string; whenUsed?: boolean }[] = [
   { key: 'whatsapp', label: 'WhatsApp', logo: '/images/integrations/whatsapp.png' },
   { key: 'messenger', label: 'Messenger', logo: '/images/integrations/messenger.png', whenUsed: true },
   { key: 'instagram', label: 'Instagram', logo: '/images/integrations/instagram.png', whenUsed: true },
   { key: 'shopee', label: 'Shopee', logo: '/images/integrations/shopee.png' },
   { key: 'lazada', label: 'Lazada', logo: '/images/integrations/lazada.png' },
+  { key: 'website', label: 'Website', logo: '/images/integrations/website.png', whenUsed: true },
 ];
 
 const formatShare = (share: number) =>

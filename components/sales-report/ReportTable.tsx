@@ -60,6 +60,13 @@ const GROUPS: { label: string; cols: Col[] }[] = [
     ],
   },
   {
+    label: 'Website',
+    cols: [
+      { key: 'web_orders', label: 'Orders', title: 'Paid orders from lunaawomencare.com', value: (r) => count(r.website_orders) },
+      { key: 'web_sales', label: 'Sales (RM)', value: (r) => money(r.website_sales) },
+    ],
+  },
+  {
     label: 'Group buy',
     cols: [
       { key: 'gb_orders', label: 'Orders', title: 'Orders marked as group buy (sold through an influencer)', value: (r) => count(r.group_buy_orders) },

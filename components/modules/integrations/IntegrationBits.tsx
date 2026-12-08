@@ -5,6 +5,7 @@ import { useMarketplaces, useSheetSync } from '@/hooks/useMarketplaces';
 import { useParcelDailyAccount } from '@/hooks/useParcelDaily';
 import { useConverraStatus } from '@/hooks/useConverra';
 import { useMetaAdsSettings } from '@/hooks/useMetaAds';
+import { useWebsite } from '@/hooks/useWebsite';
 import { cn } from '@/lib/utils';
 import { Integration, IntegrationId } from './registry';
 
@@ -16,6 +17,7 @@ export function useIntegrationStatus(id: IntegrationId): IntegrationStatus {
   const sheetSync = useSheetSync();
   const converra = useConverraStatus();
   const metaAds = useMetaAdsSettings();
+  const website = useWebsite();
   switch (id) {
     case 'parcel-daily':
       if (parcelDaily.isLoading) return 'checking';
@@ -27,6 +29,12 @@ export function useIntegrationStatus(id: IntegrationId): IntegrationStatus {
       if (sheetSync.sync?.lastError || shops.some((shop) => shop.lastSyncError)) return 'attention';
       if (shops.length || (sheetSync.sync?.counts[id] ?? 0) > 0) return 'connected';
       return sheetSync.isError && marketplaces.isError ? 'error' : 'disconnected';
+    }
+    case 'website': {
+      if (website.isLoading) return 'checking';
+      if (website.isError) return 'error';
+      if (!website.status?.connected) return 'disconnected';
+      return website.status.lastSyncError || website.status.toCheck.length ? 'attention' : 'connected';
     }
     case 'converra': {
       if (converra.isLoading) return 'checking';

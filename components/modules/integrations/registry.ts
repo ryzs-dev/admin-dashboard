@@ -1,4 +1,4 @@
-export type IntegrationId = 'parcel-daily' | 'shopee' | 'lazada' | 'converra' | 'meta-ads';
+export type IntegrationId = 'parcel-daily' | 'website' | 'shopee' | 'lazada' | 'converra' | 'meta-ads';
 
 export type Integration = {
   id: IntegrationId;
@@ -19,6 +19,15 @@ export const INTEGRATIONS: Integration[] = [
     logo: '/images/integrations/parcel-daily.png',
     href: '/integrations/parcel-daily',
     portalUrl: 'https://partner.parceldaily.com',
+  },
+  {
+    id: 'website',
+    name: 'Website',
+    category: 'Online store',
+    description: 'Paid orders from lunaawomencare.com come in on their own every 10 minutes.',
+    logo: '/images/integrations/website.png',
+    href: '/integrations/website',
+    portalUrl: 'https://www.lunaawomencare.com',
   },
   {
     id: 'shopee',

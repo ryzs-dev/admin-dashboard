@@ -123,8 +123,8 @@ export function OrderTable({
     () => searchParams.get('location') || 'all'
   );
   const [source, setSource] = useState(() => searchParams.get('source') || 'all');
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [dateRange, setDateRange] = useState({ from: '', to: '' });
 
   const [deleteTargetId, setDeleteTargetId] = useState<UUID | null>(null);
@@ -530,6 +530,7 @@ export function OrderTable({
                 <SelectItem value="instagram">Instagram</SelectItem>
                 <SelectItem value="shopee">Shopee</SelectItem>
                 <SelectItem value="lazada">Lazada</SelectItem>
+                <SelectItem value="website">Website</SelectItem>
                 <SelectItem value="group_buy">Group buy</SelectItem>
               </SelectContent>
             </Select>
