@@ -23,7 +23,7 @@ import {
   PlayCircle,
   Users,
 } from 'lucide-react';
-import { CHAT_CHANNEL_LABELS, isMarketplaceOrder, MARKETPLACE_LABELS, Order } from './types';
+import { isMarketplaceOrder, MARKETPLACE_LABELS, Order } from './types';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -34,6 +34,7 @@ import {
 import { UUID } from 'crypto';
 import { RECEIPT_STATUS } from '../receipts/ReceiptStatus';
 import { CleanMeBadge } from './BrandBadge';
+import { OrderOrigin } from './OrderOrigin';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils/currency';
 import { courierLabel } from '../parcel-daily/couriers';
@@ -273,7 +274,6 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
         ? MARKETPLACE_LABELS[row.original.source!]
         : null;
       const name = customer?.name || row.original.buyer_name;
-      const chatChannel = row.original.source ? CHAT_CHANNEL_LABELS[row.original.source] : null;
       const phone = formatPhone(customer?.phone_number);
 
       return (
@@ -297,12 +297,17 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
             >
               {marketplace
                 ? `${marketplace} buyer`
-                : [phone, chatChannel].filter(Boolean).join(' · ') || '—'}
+                : phone || '—'}
             </p>
           </div>
         </div>
       );
     },
+  },
+  {
+    id: 'origin',
+    header: 'From',
+    cell: ({ row }) => <OrderOrigin order={row.original} />,
   },
   {
     id: 'items',

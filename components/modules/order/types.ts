@@ -19,6 +19,8 @@ export interface Order {
   updated_at: string;
   shipment_description?: string;
   source?: OrderSource;
+  // The Page or number it came in on; empty when staff typed the order themselves.
+  page_name?: string | null;
   buyer_name?: string | null;
   agent_name?: string | null;
   autopilot_hold?: boolean;

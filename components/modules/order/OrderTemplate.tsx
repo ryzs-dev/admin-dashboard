@@ -14,7 +14,7 @@ import {
   User,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CHAT_CHANNEL_LABELS, isMarketplaceOrder, MARKETPLACE_LABELS, Order } from './types';
+import { isMarketplaceOrder, MARKETPLACE_LABELS, Order } from './types';
 import CreateShipmentDialog from '../parcel-daily/CreateShipmentDialog';
 import TrackingCardTemplate from '../tracking/TrackingCardTemplate';
 import { useRouter } from 'next/navigation';
@@ -30,6 +30,7 @@ import EditAddressDialog from '@/components/modules/order/EditAddressDialog';
 import Link from 'next/link';
 import { ReceiptCard } from '../receipts/ReceiptCard';
 import { CleanMeBadge } from './BrandBadge';
+import { OrderOrigin } from './OrderOrigin';
 import { getOrderShipmentStatus } from './OrderTableColumns';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -123,7 +124,6 @@ const OrderTemplate = ({ order }: { order: Order }) => {
     placedOn && `Placed ${placedOn}`,
     order.created_at && `Created ${formatFriendlyDateTime(order.created_at)}`,
     labelize(order.payment_method),
-    order.source && CHAT_CHANNEL_LABELS[order.source] && `Sold on ${CHAT_CHANNEL_LABELS[order.source]}`,
     order.agent_name && `Taken by ${order.agent_name}`,
   ]
     .filter(Boolean)
@@ -177,6 +177,9 @@ const OrderTemplate = ({ order }: { order: Order }) => {
               <p className="mt-1 text-sm text-muted-foreground">
                 {description}
               </p>
+              <div className="mt-2">
+                <OrderOrigin order={order} inline />
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {marketplace ? (

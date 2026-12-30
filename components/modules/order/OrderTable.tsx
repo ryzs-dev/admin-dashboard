@@ -38,7 +38,7 @@ import { isMarketplaceOrder, Order, OrderBrand } from './types';
 import { cn } from '@/lib/utils';
 import { setAutopilotHold } from '@/lib/api/autopilot';
 import { UnmatchedReceiptsButton } from '../receipts/UnmatchedReceipts';
-import { createBulkOrder, getOrderSummary, OrderStatusGroup, setGroupBuy, setOrderBrand } from '@/lib/api/order';
+import { createBulkOrder, getOrderPages, getOrderSummary, OrderStatusGroup, setGroupBuy, setOrderBrand } from '@/lib/api/order';
 import { BOOKABLE_COURIERS } from '../parcel-daily/couriers';
 import { useParcelDailySettings } from '@/hooks/useParcelDaily';
 
@@ -79,10 +79,11 @@ const PAGE_SIZES = [10, 20, 50, 100];
 // Customer has no fixed width so it absorbs any extra space.
 const COLUMN_WIDTHS: Record<string, string> = {
   select: 'w-14',
-  created_at: 'w-[170px]',
-  items: 'w-[170px]',
-  status: 'w-[160px]',
-  tracking: 'w-[210px]',
+  created_at: 'w-[158px]',
+  origin: 'w-[128px]',
+  items: 'w-[128px]',
+  status: 'w-[148px]',
+  tracking: 'w-[168px]',
   total_amount: 'w-[120px]',
   actions: 'w-16',
 };
@@ -191,6 +192,12 @@ export function OrderTable({
     queryKey: ['orders-summary', orderType],
     queryFn: () => getOrderSummary(orderType),
     staleTime: 60_000,
+  });
+
+  const { data: pages = [] } = useQuery({
+    queryKey: ['order-pages'],
+    queryFn: getOrderPages,
+    staleTime: 60 * 60_000,
   });
 
   const { data, isLoading, isFetching } = useQuery<OrdersResponse, Error>({
@@ -570,6 +577,17 @@ export function OrderTable({
                 <SelectItem value="lazada">Lazada</SelectItem>
                 <SelectItem value="website">Website</SelectItem>
                 <SelectItem value="group_buy">Group buy</SelectItem>
+                {pages.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Page or number</SelectLabel>
+                    {pages.map((page) => (
+                      <SelectItem key={page.id} value={`page:${page.id}`}>
+                        {page.name}
+                        {page.channel === 'instagram' ? ' (Instagram)' : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
               </SelectContent>
             </Select>
 
@@ -597,7 +615,7 @@ export function OrderTable({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1100px] table-fixed">
+            <table className="w-full min-w-[1120px] table-fixed">
               <thead className="border-b">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>

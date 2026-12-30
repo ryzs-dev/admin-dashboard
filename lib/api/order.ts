@@ -56,6 +56,14 @@ export async function setGroupBuy(ids: string[], groupBuy: boolean) {
   return data as { success: boolean; updated: number };
 }
 
+export type OrderPage = { id: string; name: string; channel: string; brand: 'lunaa' | 'cleanme' };
+
+// The Pages and numbers an order can come from.
+export async function getOrderPages() {
+  const { data } = await api.get('/pages');
+  return (data.pages ?? []) as OrderPage[];
+}
+
 // Says whose sales these orders are.
 export async function setOrderBrand(ids: string[], brand: 'lunaa' | 'cleanme') {
   const { data } = await api.post('/brand', { ids, brand });
