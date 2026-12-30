@@ -34,27 +34,29 @@ export function ChannelOption({ channel, label }: { channel: OrderSource; label?
   );
 }
 
-// Orders typed on the WhatsApp order line don't say which Page the customer wrote to.
-function pageLine(order: Pick<Order, 'source' | 'page_name'>) {
+// The Page or number an order came in on. Orders typed on the WhatsApp order line don't say
+// which one; Shopee, Lazada and the website have none, so they go by the channel's name.
+function originLabel(order: Pick<Order, 'page_name'>, channel: OrderSource) {
   if (order.page_name) return order.page_name;
-  return !order.source || order.source === 'whatsapp' ? 'Typed by staff' : null;
+  return channel === 'whatsapp' ? 'Typed by staff' : CHANNELS[channel];
 }
 
-/** Where an order came from: the channel, and the Page or number it came in on. */
+/** Where an order came from: the channel's logo, then the Page or number. */
 export function OrderOrigin({ order, inline }: { order: Pick<Order, 'source' | 'page_name'>; inline?: boolean }) {
   const channel: OrderSource = order.source && order.source in CHANNELS ? order.source : 'whatsapp';
-  const page = pageLine(order);
+  const label = originLabel(order, channel);
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
+    <div className="flex min-w-0 items-center gap-2.5" title={`${CHANNELS[channel]}: ${label}`}>
       <ChannelLogo channel={channel} size={inline ? 20 : 24} />
-      <div className={cn('min-w-0', inline && 'flex items-center gap-2')}>
-        <p className="text-sm font-medium text-foreground">{CHANNELS[channel]}</p>
-        {page && (
-          <p title={page} className="truncate text-xs text-muted-foreground">
-            {page}
-          </p>
+      <span className="sr-only">{CHANNELS[channel]}</span>
+      <span
+        className={cn(
+          'truncate text-sm text-foreground',
+          !order.page_name && channel === 'whatsapp' && 'text-muted-foreground'
         )}
-      </div>
+      >
+        {label}
+      </span>
     </div>
   );
 }
