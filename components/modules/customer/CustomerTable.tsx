@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { formatCurrency } from '@/lib/utils/currency';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { CleanMeBadge } from '../order/BrandBadge';
 import { formatPhone } from '@/lib/utils/phone';
 
 type CustomerTableProps = {
@@ -182,6 +183,11 @@ export default function CustomerTable({
                               <span className="truncate">
                                 {c.name || 'Unnamed customer'}
                               </span>
+                              {!!c.cleanme_orders && (
+                                <CleanMeBadge
+                                  label={c.cleanme_orders > 1 ? `CleanMe · ${c.cleanme_orders}` : 'CleanMe'}
+                                />
+                              )}
                               {c.country && (
                                 <span
                                   title={COUNTRY_LABELS[c.country]}

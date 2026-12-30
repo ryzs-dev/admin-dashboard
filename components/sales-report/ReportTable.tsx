@@ -88,6 +88,13 @@ const GROUPS: { label: string; cols: Col[] }[] = [
       { key: 'aov', label: 'AOV', value: (r) => money(r.aov) },
     ],
   },
+  {
+    label: 'CleanMe (separate)',
+    cols: [
+      { key: 'cm_orders', label: 'Orders', title: 'CleanMe orders. Not in any LUNAA total.', value: (r) => count(r.cleanme_orders) },
+      { key: 'cm_sales', label: 'Sales (RM)', title: 'CleanMe sales. Not in any LUNAA total.', value: (r) => money(r.cleanme_sales) },
+    ],
+  },
 ];
 const COLS = GROUPS.flatMap((g) => g.cols);
 const FIRST = new Set(GROUPS.map((g) => g.cols[0].key));
@@ -139,7 +146,7 @@ export function ReportTable({
       <PanelHeader title="Day by day" meta="Malaysia time" />
       <div className="px-2 pb-2 pt-1">
         <div className="relative max-h-[640px] overflow-auto">
-          <table className="w-full min-w-[1420px] text-sm">
+          <table className="w-full min-w-[1580px] text-sm">
             <thead>
               <tr>
                 <th rowSpan={2} className={cn(HEAD, 'left-0 top-0 z-20 py-2 text-left align-bottom shadow-[inset_0_-1px_0_var(--border)]')}>

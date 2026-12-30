@@ -29,6 +29,7 @@ import { updateOrder } from '@/lib/api/order';
 import EditAddressDialog from '@/components/modules/order/EditAddressDialog';
 import Link from 'next/link';
 import { ReceiptCard } from '../receipts/ReceiptCard';
+import { CleanMeBadge } from './BrandBadge';
 import { getOrderShipmentStatus } from './OrderTableColumns';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -154,6 +155,9 @@ const OrderTemplate = ({ order }: { order: Order }) => {
                 <h1 className="text-2xl font-semibold tracking-tight tabular-nums">
                   {order.order_number}
                 </h1>
+                {order.brand === 'cleanme' && (
+                  <CleanMeBadge label="CleanMe order" className="px-2 py-1 text-xs" />
+                )}
                 <span
                   title={
                     shipment.raw &&

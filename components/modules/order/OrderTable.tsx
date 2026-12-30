@@ -34,11 +34,11 @@ import { useQuery, useQueryClient, UseQueryOptions } from '@tanstack/react-query
 import DeleteDialog from '../alert/DeleteDialog';
 import { UUID } from 'crypto';
 import { useOrders } from '@/hooks/useOrders';
-import { isMarketplaceOrder, Order } from './types';
+import { isMarketplaceOrder, Order, OrderBrand } from './types';
 import { cn } from '@/lib/utils';
 import { setAutopilotHold } from '@/lib/api/autopilot';
 import { UnmatchedReceiptsButton } from '../receipts/UnmatchedReceipts';
-import { createBulkOrder, getOrderSummary, OrderStatusGroup, setGroupBuy } from '@/lib/api/order';
+import { createBulkOrder, getOrderSummary, OrderStatusGroup, setGroupBuy, setOrderBrand } from '@/lib/api/order';
 import { BOOKABLE_COURIERS } from '../parcel-daily/couriers';
 import { useParcelDailySettings } from '@/hooks/useParcelDaily';
 
@@ -123,6 +123,7 @@ export function OrderTable({
     () => searchParams.get('location') || 'all'
   );
   const [source, setSource] = useState(() => searchParams.get('source') || 'all');
+  const [brand, setBrand] = useState(() => searchParams.get('brand') || 'all');
   const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
   const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [dateRange, setDateRange] = useState({ from: '', to: '' });
@@ -162,11 +163,11 @@ export function OrderTable({
       return;
     }
     setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-  }, [search, status, location, source, dateRange, sorting]);
+  }, [search, status, location, source, brand, dateRange, sorting]);
 
   useEffect(() => {
     setRowSelection({});
-  }, [pagination, search, status, location, source, dateRange, sorting]);
+  }, [pagination, search, status, location, source, brand, dateRange, sorting]);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -175,8 +176,9 @@ export function OrderTable({
     if (status !== 'all') params.set('status', status);
     if (location !== 'all') params.set('location', location);
     if (source !== 'all') params.set('source', source);
+    if (brand !== 'all') params.set('brand', brand);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  }, [pagination, status, location, source, router, pathname]);
+  }, [pagination, status, location, source, brand, router, pathname]);
 
   const refreshOrders = useCallback(async () => {
     await Promise.all([
@@ -192,7 +194,7 @@ export function OrderTable({
   });
 
   const { data, isLoading, isFetching } = useQuery<OrdersResponse, Error>({
-    queryKey: ['orders', orderType, pagination, sorting, status, location, source, search, dateRange],
+    queryKey: ['orders', orderType, pagination, sorting, status, location, source, brand, search, dateRange],
     queryFn: () =>
       fetchOrders({
         pagination,
@@ -203,6 +205,7 @@ export function OrderTable({
           status,
           location,
           source,
+          brand,
           dateFrom: dateRange.from ? new Date(dateRange.from) : undefined,
           dateTo: dateRange.to ? new Date(dateRange.to) : undefined,
         },
@@ -323,6 +326,25 @@ export function OrderTable({
     [refreshOrders]
   );
 
+  // CleanMe is another shop: its orders stay out of LUNAA's figures.
+  const changeBrand = useCallback(
+    async (order: Order) => {
+      const next: OrderBrand = order.brand === 'cleanme' ? 'lunaa' : 'cleanme';
+      try {
+        await setOrderBrand([order.id], next);
+        toast.success(
+          next === 'cleanme'
+            ? `${order.order_number} is now a CleanMe order.`
+            : `${order.order_number} is now a LUNAA order.`
+        );
+        await refreshOrders();
+      } catch {
+        toast.error('Couldn’t change the shop. Please try again.');
+      }
+    },
+    [refreshOrders]
+  );
+
   const columns = useMemo(
     () =>
       createColumns({
@@ -351,8 +373,9 @@ export function OrderTable({
           }
         },
         onToggleGroupBuy: (order) => changeGroupBuy([order], !order.is_group_buy),
+        onChangeBrand: changeBrand,
       }),
-    [router, handleSendTracking, refreshOrders, changeGroupBuy]
+    [router, handleSendTracking, refreshOrders, changeGroupBuy, changeBrand]
   );
 
   const total = data?.pagination?.total ?? 0;
@@ -373,8 +396,10 @@ export function OrderTable({
 
   const selectedRows = table.getSelectedRowModel().rows;
   const hasSelection = selectedRows.length > 0;
-  // Shopee and Lazada orders are their own channel and can't be a group buy.
-  const groupBuyChoices = selectedRows.map((r) => r.original).filter((o) => !isMarketplaceOrder(o));
+  // Shopee, Lazada and CleanMe orders are counted on their own and can't be a group buy.
+  const groupBuyChoices = selectedRows
+    .map((r) => r.original)
+    .filter((o) => !isMarketplaceOrder(o) && o.brand !== 'cleanme');
   const allGroupBuy = groupBuyChoices.length > 0 && groupBuyChoices.every((o) => o.is_group_buy);
 
   const handleCreateBulkShipments = async () => {
@@ -418,7 +443,7 @@ export function OrderTable({
   };
 
   const hasFilters =
-    !!searchInput || !!dateRange.from || location !== 'all' || source !== 'all';
+    !!searchInput || !!dateRange.from || location !== 'all' || source !== 'all' || brand !== 'all';
   const firstRow = total === 0 ? 0 : pagination.pageIndex * pagination.pageSize + 1;
   const lastRow = Math.min((pagination.pageIndex + 1) * pagination.pageSize, total);
 
@@ -519,6 +544,19 @@ export function OrderTable({
               </SelectContent>
             </Select>
 
+            {orderType !== 'distributor' && (
+              <Select value={brand} onValueChange={setBrand}>
+                <SelectTrigger className="h-10 lg:w-[140px]" aria-label="Shop">
+                  <SelectValue placeholder="Shop" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All shops</SelectItem>
+                  <SelectItem value="lunaa">LUNAA</SelectItem>
+                  <SelectItem value="cleanme">CleanMe</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+
             <Select value={source} onValueChange={setSource}>
               <SelectTrigger className="h-10 lg:w-[160px]" aria-label="Channel">
                 <SelectValue placeholder="Channel" />
@@ -545,6 +583,7 @@ export function OrderTable({
                   setDateRange({ from: '', to: '' });
                   setLocation('all');
                   setSource('all');
+                  setBrand('all');
                 }}
               >
                 <X className="h-4 w-4" />

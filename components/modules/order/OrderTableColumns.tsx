@@ -16,6 +16,7 @@ import {
   PackageOpen,
   Send,
   ShoppingBag,
+  Store,
   Trash2,
   Truck,
   PauseCircle,
@@ -32,6 +33,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { UUID } from 'crypto';
 import { RECEIPT_STATUS } from '../receipts/ReceiptStatus';
+import { CleanMeBadge } from './BrandBadge';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils/currency';
 import { courierLabel } from '../parcel-daily/couriers';
@@ -44,6 +46,7 @@ interface ColumnActions {
   onSendTracking: (orderId: string) => void;
   onToggleHold: (order: Order) => void;
   onToggleGroupBuy: (order: Order) => void;
+  onChangeBrand: (order: Order) => void;
 }
 
 // Mirrors ORDER_STATUS_GROUPS in lunaa-agent's orders module.
@@ -113,6 +116,7 @@ const MARKETPLACE_STYLES = {
 
 export function getOrderShipmentStatus(order: {
   source?: string | null;
+  brand?: string | null;
   order_tracking?: { status?: string | null } | { status?: string | null }[] | null;
 }) {
   if (order.source === 'shopee' || order.source === 'lazada') {
@@ -127,6 +131,10 @@ export function getOrderShipmentStatus(order: {
     ? order.order_tracking[0]
     : order.order_tracking ?? undefined;
   const raw = tracking?.status as string | undefined;
+  // Nothing here books CleanMe's parcels.
+  if (!tracking && order.brand === 'cleanme') {
+    return { ...STATUS_STYLES.awaiting_pickup, label: 'No tracking yet', raw };
+  }
   if (!tracking) return { ...STATUS_STYLES.needs_shipment, raw };
 
   const value = (raw ?? '').toLowerCase();
@@ -242,6 +250,7 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
               { day: 'numeric', month: 'short', year: 'numeric' }
             )}
           </p>
+          {order.brand === 'cleanme' && <CleanMeBadge className="mt-1 py-1" />}
           {order.is_group_buy && (
             <span
               title="Sold through an influencer. Counted as group buy in the Sales report, not as a chat order."
@@ -445,7 +454,7 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
                 <Send className="mr-2 h-4 w-4" />
                 Send tracking to customer
               </DropdownMenuItem>
-              {!isMarketplaceOrder(order) && (
+              {!isMarketplaceOrder(order) && order.brand !== 'cleanme' && (
                 <DropdownMenuItem onClick={() => actions.onToggleHold(order)}>
                   {order.autopilot_hold ? (
                     <PlayCircle className="mr-2 h-4 w-4" />
@@ -456,6 +465,12 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
                 </DropdownMenuItem>
               )}
               {!isMarketplaceOrder(order) && (
+                <DropdownMenuItem onClick={() => actions.onChangeBrand(order)}>
+                  <Store className="mr-2 h-4 w-4" />
+                  {order.brand === 'cleanme' ? 'Move to LUNAA' : 'Mark as CleanMe'}
+                </DropdownMenuItem>
+              )}
+              {!isMarketplaceOrder(order) && order.brand !== 'cleanme' && (
                 <DropdownMenuItem onClick={() => actions.onToggleGroupBuy(order)}>
                   <Users className="mr-2 h-4 w-4" />
                   {order.is_group_buy ? 'Not a group buy' : 'Mark as group buy'}

@@ -14,6 +14,8 @@ export interface Customer {
   last_order_date?: string | Date;
   repeat_customer: 'returning' | 'new';
   country?: CountryCode;
+  // Orders from CleanMe, another shop: not in the two totals above.
+  cleanme_orders?: number;
 }
 
 export type CustomerTypeFilter = 'all' | 'returning' | 'new';
@@ -50,6 +52,7 @@ export interface Query {
   location?: string;
   status?: string | null;
   source?: string;
+  brand?: string;
   order_type?: OrderType;
   minSpent?: number;
   maxSpent?: number;

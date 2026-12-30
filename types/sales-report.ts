@@ -22,6 +22,9 @@ export type SalesReportRow = {
   mp_sales: number;
   orders: number;
   sales: number;
+  // CleanMe, another shop: in none of the figures above.
+  cleanme_orders: number;
+  cleanme_sales: number;
   marketplace_orders: number;
   cost_per_message: number | null;
   repeat_pct: number | null;

@@ -28,6 +28,7 @@ interface FetchOrdersParams {
     tracking?: string;
     location?: string;
     source?: string;
+    brand?: string;
     dateFrom?: Date;
     dateTo?: Date;
   };
@@ -71,6 +72,7 @@ export function useOrders() {
         tracking: filters.tracking,
         location: filters.location,
         source: filters.source,
+        brand: filters.brand,
         dateFrom: filters.dateFrom,
         dateTo: filters.dateTo,
         sortBy: sorting?.[0]?.id,

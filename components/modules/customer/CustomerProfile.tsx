@@ -21,6 +21,7 @@ import { formatCurrency } from '@/lib/utils/currency';
 import { formatPhone } from '@/lib/utils/phone';
 import { APP_TIMEZONE } from '@/lib/utils/date';
 import { cn } from '@/lib/utils';
+import { CleanMeBadge } from '../order/BrandBadge';
 import { getOrderShipmentStatus } from '../order/OrderTableColumns';
 import CustomerStatsCard from './CustomerStatsCard';
 import EditCustomerDialog from './EditCustomerDialog';
@@ -36,6 +37,7 @@ type CustomerOrder = {
   order_number: string;
   order_date: string;
   total_amount: number;
+  brand?: string | null;
   order_items?: { quantity: number }[];
   order_tracking?: { status?: string | null; tracking_number?: string; courier?: string }[];
 };
@@ -254,6 +256,7 @@ export default function CustomerProfile({ customer_id, update }: CustomerProfile
                           >
                             {order.order_number}
                           </Link>
+                          {order.brand === 'cleanme' && <CleanMeBadge className="ml-2" />}
                         </td>
                         <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">
                           {formatDate(order.order_date)}

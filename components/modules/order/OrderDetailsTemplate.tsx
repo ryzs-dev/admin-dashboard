@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { useOrders } from '@/hooks/useOrders';
+import { CleanMeBadge } from './BrandBadge';
 import { Order } from './types';
 import { UUID } from 'crypto';
 import {
@@ -158,6 +159,9 @@ export default function OrderDetailsPage({
                   <h1 className="text-2xl font-semibold text-gray-900">
                     Order {order.id}
                   </h1>
+                  {order.brand === 'cleanme' && (
+                    <CleanMeBadge label="CleanMe order" className="mt-1.5 px-2 py-1 text-xs" />
+                  )}
                   <p className="text-sm text-gray-500 mt-1">
                     Placed on {order.order_date}
                   </p>

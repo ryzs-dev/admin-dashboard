@@ -24,8 +24,12 @@ export interface Order {
   autopilot_hold?: boolean;
   // Sold through an influencer's group buy: counted apart from chat sales in the reports.
   is_group_buy?: boolean;
+  // Whose sale it is. CleanMe is another shop, kept out of every LUNAA figure.
+  brand?: OrderBrand;
   order_receipts?: OrderReceiptSummary[];
 }
+
+export type OrderBrand = 'lunaa' | 'cleanme';
 
 export type OrderSource = 'whatsapp' | 'messenger' | 'instagram' | 'shopee' | 'lazada' | 'website';
 

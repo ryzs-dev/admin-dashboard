@@ -56,6 +56,12 @@ export async function setGroupBuy(ids: string[], groupBuy: boolean) {
   return data as { success: boolean; updated: number };
 }
 
+// Says whose sales these orders are.
+export async function setOrderBrand(ids: string[], brand: 'lunaa' | 'cleanme') {
+  const { data } = await api.post('/brand', { ids, brand });
+  return data as { success: boolean; updated: number };
+}
+
 export async function getOrderById(id: UUID) {
   const { data } = await api.get(`/${id}`);
   return data;
