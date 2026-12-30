@@ -19,7 +19,8 @@ type Col = {
 };
 
 // Same columns and formulas as Lunaa's sheet, grouped.
-const GROUPS: { label: string; cols: Col[] }[] = [
+type ColGroup = { label: string; cols: Col[] };
+const LUNAA_GROUPS: ColGroup[] = [
   {
     label: 'Ads',
     cols: [
@@ -88,26 +89,40 @@ const GROUPS: { label: string; cols: Col[] }[] = [
       { key: 'aov', label: 'AOV', value: (r) => money(r.aov) },
     ],
   },
+];
+
+const CLEANME_GROUPS: ColGroup[] = [
   {
-    label: 'CleanMe (separate)',
+    label: 'Sales',
     cols: [
-      { key: 'cm_orders', label: 'Orders', title: 'CleanMe orders. Not in any LUNAA total.', value: (r) => count(r.cleanme_orders) },
-      { key: 'cm_sales', label: 'Sales (RM)', title: 'CleanMe sales. Not in any LUNAA total.', value: (r) => money(r.cleanme_sales) },
+      { key: 'cm_orders', label: 'Orders', value: (r) => count(r.cleanme_orders) },
+      { key: 'cm_sales', label: 'Sales (RM)', value: (r) => money(r.cleanme_sales), strong: true },
+      { key: 'cm_aov', label: 'AOV', value: (r) => money(r.cleanme_orders ? r.cleanme_sales / r.cleanme_orders : null) },
     ],
   },
 ];
-const COLS = GROUPS.flatMap((g) => g.cols);
-const FIRST = new Set(GROUPS.map((g) => g.cols[0].key));
+
+export type Shop = 'lunaa' | 'cleanme';
+const layout = (groups: ColGroup[]) => ({
+  groups,
+  cols: groups.flatMap((g) => g.cols),
+  first: new Set(groups.map((g) => g.cols[0].key)),
+});
+const LAYOUTS: Record<Shop, ReturnType<typeof layout>> = {
+  lunaa: layout(LUNAA_GROUPS),
+  cleanme: layout(CLEANME_GROUPS),
+};
 
 const HEAD = 'sticky z-10 whitespace-nowrap bg-card px-3 text-xs font-medium text-muted-foreground';
 const FOOT = 'sticky bottom-0 z-10 bg-card shadow-[inset_0_1px_0_var(--border)]';
 const TD = 'px-3 py-2 text-right tabular-nums whitespace-nowrap';
 const dash = <span className="text-muted-foreground/50">—</span>;
 
-function Cells({ row, foot }: { row: SalesReportRow; foot?: boolean }) {
+function Cells({ row, foot, shop }: { row: SalesReportRow; foot?: boolean; shop: Shop }) {
+  const { cols, first } = LAYOUTS[shop];
   return (
     <>
-      {COLS.map((c) => {
+      {cols.map((c) => {
         const v = c.value(row);
         const tone = c.tone?.(row);
         return (
@@ -116,7 +131,7 @@ function Cells({ row, foot }: { row: SalesReportRow; foot?: boolean }) {
             className={cn(
               TD,
               foot && FOOT,
-              FIRST.has(c.key) && 'border-l border-border/60',
+              first.has(c.key) && 'border-l border-border/60',
               c.strong && 'font-medium',
               tone === 'good' && 'text-emerald-600 dark:text-emerald-400',
               tone === 'bad' && 'text-red-600 dark:text-red-400'
@@ -134,25 +149,28 @@ export function ReportTable({
   report,
   today,
   isLoading,
+  shop,
 }: {
+  shop: Shop;
   report?: SalesReport;
   today: string;
   isLoading?: boolean;
 }) {
   const days = report?.days ?? [];
+  const { groups, cols, first } = LAYOUTS[shop];
 
   return (
     <Panel>
       <PanelHeader title="Day by day" meta="Malaysia time" />
       <div className="px-2 pb-2 pt-1">
         <div className="relative max-h-[640px] overflow-auto">
-          <table className="w-full min-w-[1580px] text-sm">
+          <table className={cn('w-full text-sm', shop === 'lunaa' && 'min-w-[1480px]')}>
             <thead>
               <tr>
                 <th rowSpan={2} className={cn(HEAD, 'left-0 top-0 z-20 py-2 text-left align-bottom shadow-[inset_0_-1px_0_var(--border)]')}>
                   Date
                 </th>
-                {GROUPS.map((g) => (
+                {groups.map((g) => (
                   <th
                     key={g.label}
                     colSpan={g.cols.length}
@@ -163,14 +181,14 @@ export function ReportTable({
                 ))}
               </tr>
               <tr>
-                {COLS.map((c) => (
+                {cols.map((c) => (
                   <th
                     key={c.key}
                     title={c.title}
                     className={cn(
                       HEAD,
                       'top-7 py-2 text-right shadow-[inset_0_-1px_0_var(--border)]',
-                      FIRST.has(c.key) && 'border-l border-border/60'
+                      first.has(c.key) && 'border-l border-border/60'
                     )}
                   >
                     {c.label}
@@ -182,7 +200,7 @@ export function ReportTable({
               {isLoading
                 ? Array.from({ length: 8 }).map((_, i) => (
                     <tr key={i}>
-                      <td colSpan={COLS.length + 1} className="px-3 py-3">
+                      <td colSpan={cols.length + 1} className="px-3 py-3">
                         <Skeleton className="h-4 w-full" />
                       </td>
                     </tr>
@@ -197,7 +215,7 @@ export function ReportTable({
                           </span>
                         )}
                       </td>
-                      <Cells row={d} />
+                      <Cells row={d} shop={shop} />
                     </tr>
                   ))}
             </tbody>
@@ -205,7 +223,7 @@ export function ReportTable({
               <tfoot>
                 <tr className="font-semibold">
                   <td className={cn(FOOT, 'left-0 z-20 px-3 py-2')}>Total</td>
-                  <Cells row={report.totals} foot />
+                  <Cells row={report.totals} shop={shop} foot />
                 </tr>
               </tfoot>
             )}

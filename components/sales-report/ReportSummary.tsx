@@ -12,7 +12,6 @@ import { Panel } from '@/components/dashboard/Panel';
 import { SalesReport } from '@/types/sales-report';
 import { saveSalesTarget } from '@/lib/api/sales-report';
 import { SpendCell } from './SpendCell';
-import { CleanMeBadge } from '@/components/modules/order/BrandBadge';
 
 export const pct = (n: number | null | undefined) => (n == null ? '—' : `${n.toFixed(2)}%`);
 export const roasText = (n: number | null | undefined) => (n == null ? '—' : n.toFixed(2));
@@ -193,12 +192,6 @@ export function ReportSummary({
               t.group_buy_orders ? ` · Group buy ${formatCurrency(t.group_buy_sales)}` : ''
             }`
           : ' '}
-        {!!t?.cleanme_orders && (
-          <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <CleanMeBadge />
-            {formatCurrency(t.cleanme_sales)} from {t.cleanme_orders} {t.cleanme_orders === 1 ? 'order' : 'orders'}, not in this total
-          </span>
-        )}
       </Cell>
       <TargetCell report={report} isLoading={isLoading} onSaved={onSaved} />
       <SpendCell report={report} isLoading={isLoading} onSaved={onSaved} />
@@ -223,6 +216,21 @@ export function ReportSummary({
       </Cell>
       <Cell label="Closing rate" value={pct(t?.conversion_rate)} isLoading={isLoading}>
         {t?.messages ? `${t.wa_new} new orders from ${t.messages.toLocaleString()} messages` : 'New chat orders ÷ messages'}
+      </Cell>
+    </Panel>
+  );
+}
+
+/** CleanMe's own page of the report: only its orders and sales, no ads or target. */
+export function CleanMeSummary({ report, isLoading }: { report?: SalesReport; isLoading?: boolean }) {
+  const orders = report?.totals.cleanme_orders ?? 0;
+  const sales = report?.totals.cleanme_sales ?? 0;
+  return (
+    <Panel className="grid gap-px overflow-hidden bg-border sm:grid-cols-3 [&>*]:bg-card">
+      <Cell label="Total sales" value={formatCurrency(sales)} lead isLoading={isLoading} />
+      <Cell label="Orders" value={orders.toLocaleString()} isLoading={isLoading} />
+      <Cell label="AOV" value={orders ? formatCurrency(sales / orders) : '—'} isLoading={isLoading}>
+        All sales ÷ all orders
       </Cell>
     </Panel>
   );
