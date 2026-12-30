@@ -34,7 +34,8 @@ import { useQuery, useQueryClient, UseQueryOptions } from '@tanstack/react-query
 import DeleteDialog from '../alert/DeleteDialog';
 import { UUID } from 'crypto';
 import { useOrders } from '@/hooks/useOrders';
-import { isMarketplaceOrder, Order, OrderBrand } from './types';
+import { isMarketplaceOrder, Order, OrderBrand, OrderSource } from './types';
+import { ChannelOption } from './OrderOrigin';
 import { cn } from '@/lib/utils';
 import { setAutopilotHold } from '@/lib/api/autopilot';
 import { UnmatchedReceiptsButton } from '../receipts/UnmatchedReceipts';
@@ -80,10 +81,10 @@ const PAGE_SIZES = [10, 20, 50, 100];
 const COLUMN_WIDTHS: Record<string, string> = {
   select: 'w-14',
   created_at: 'w-[158px]',
-  origin: 'w-[128px]',
+  origin: 'w-[156px]',
   items: 'w-[128px]',
   status: 'w-[148px]',
-  tracking: 'w-[168px]',
+  tracking: 'w-[156px]',
   total_amount: 'w-[120px]',
   actions: 'w-16',
 };
@@ -565,25 +566,24 @@ export function OrderTable({
             )}
 
             <Select value={source} onValueChange={setSource}>
-              <SelectTrigger className="h-10 lg:w-[160px]" aria-label="Channel">
+              <SelectTrigger className="h-10 lg:w-[180px]" aria-label="Channel">
                 <SelectValue placeholder="Channel" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All channels</SelectItem>
-                <SelectItem value="whatsapp">WhatsApp</SelectItem>
-                <SelectItem value="messenger">Messenger</SelectItem>
-                <SelectItem value="instagram">Instagram</SelectItem>
-                <SelectItem value="shopee">Shopee</SelectItem>
-                <SelectItem value="lazada">Lazada</SelectItem>
-                <SelectItem value="website">Website</SelectItem>
+                <SelectItem value="whatsapp"><ChannelOption channel="whatsapp" /></SelectItem>
+                <SelectItem value="messenger"><ChannelOption channel="messenger" /></SelectItem>
+                <SelectItem value="instagram"><ChannelOption channel="instagram" /></SelectItem>
+                <SelectItem value="shopee"><ChannelOption channel="shopee" /></SelectItem>
+                <SelectItem value="lazada"><ChannelOption channel="lazada" /></SelectItem>
+                <SelectItem value="website"><ChannelOption channel="website" /></SelectItem>
                 <SelectItem value="group_buy">Group buy</SelectItem>
                 {pages.length > 0 && (
                   <SelectGroup>
                     <SelectLabel>Page or number</SelectLabel>
                     {pages.map((page) => (
                       <SelectItem key={page.id} value={`page:${page.id}`}>
-                        {page.name}
-                        {page.channel === 'instagram' ? ' (Instagram)' : ''}
+                        <ChannelOption channel={page.channel as OrderSource} label={page.name} />
                       </SelectItem>
                     ))}
                   </SelectGroup>
@@ -615,7 +615,7 @@ export function OrderTable({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1120px] table-fixed">
+            <table className="w-full min-w-[1118px] table-fixed">
               <thead className="border-b">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>
