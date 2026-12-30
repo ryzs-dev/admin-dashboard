@@ -80,12 +80,10 @@ const PAGE_SIZES = [10, 20, 50, 100];
 // Customer has no fixed width so it absorbs any extra space.
 const COLUMN_WIDTHS: Record<string, string> = {
   select: 'w-14',
-  created_at: 'w-[158px]',
-  origin: 'w-[168px]',
-  items: 'w-[120px]',
-  status: 'w-[148px]',
-  tracking: 'w-[156px]',
-  total_amount: 'w-[116px]',
+  created_at: 'w-[216px]',
+  origin: 'w-[184px]',
+  delivery: 'w-[268px]',
+  total_amount: 'w-[148px]',
   actions: 'w-16',
 };
 
@@ -615,7 +613,7 @@ export function OrderTable({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1118px] table-fixed">
+            <table className="w-full min-w-[1090px] table-fixed">
               <thead className="border-b">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>

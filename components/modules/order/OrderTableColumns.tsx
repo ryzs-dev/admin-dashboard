@@ -150,11 +150,6 @@ function getStatusStyle(order: Order) {
   return getOrderShipmentStatus(order);
 }
 
-function initials(name?: string) {
-  const parts = (name ?? '').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/);
-  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
-}
-
 function SortableHeader({
   column,
   label,
@@ -224,42 +219,60 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
       const isRecent =
         Date.now() - new Date(order.created_at).getTime() < 24 * 60 * 60 * 1000;
 
+      const items = order.shipment_description?.trim();
+      const itemNames = (order.order_items ?? [])
+        .map((item) => `${item.products?.name ?? 'Item'} × ${item.quantity}`)
+        .join('\n');
+      const hasMark = order.autopilot_hold || order.brand === 'cleanme' || order.is_group_buy;
+
       return (
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 whitespace-nowrap">
             <span className="font-mono text-sm font-medium text-gray-900">
               {orderNumber}
             </span>
             {isRecent && (
-              <span className="rounded bg-[#662d91]/[0.08] px-1.5 py-0.5 text-[11px] font-medium text-[#662d91]">
+              <span className="rounded bg-[#662d91]/[0.08] px-1.5 py-0.5 text-[11px] font-medium leading-none text-[#662d91]">
                 New
               </span>
             )}
-            {order.autopilot_hold && (
-              <span
-                title="Autopilot skips this order until it is released"
-                className="inline-flex items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-700"
-              >
-                <PauseCircle className="h-3 w-3" />
-                On hold
-              </span>
-            )}
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="mt-1 truncate text-xs text-muted-foreground">
             {new Date(order.order_date ?? order.created_at).toLocaleDateString(
               'en-MY',
               { day: 'numeric', month: 'short', year: 'numeric' }
             )}
+            {items && (
+              <>
+                {' · '}
+                <span title={itemNames || items} className="font-mono text-gray-700">
+                  {items}
+                </span>
+              </>
+            )}
           </p>
-          {order.brand === 'cleanme' && <CleanMeBadge className="mt-1 py-1" />}
-          {order.is_group_buy && (
-            <span
-              title="Sold through an influencer. Counted as group buy in the Sales report, not as a chat order."
-              className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800"
-            >
-              <Users className="h-3 w-3" />
-              Group buy
-            </span>
+          {hasMark && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {order.autopilot_hold && (
+                <span
+                  title="Autopilot skips this order until it is released"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded bg-gray-100 px-1.5 py-1 text-[11px] font-medium leading-none text-gray-700"
+                >
+                  <PauseCircle className="h-3 w-3" />
+                  On hold
+                </span>
+              )}
+              {order.brand === 'cleanme' && <CleanMeBadge className="py-1" />}
+              {order.is_group_buy && (
+                <span
+                  title="Sold through an influencer. Counted as group buy in the Sales report, not as a chat order."
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded bg-amber-50 px-1.5 py-1 text-[11px] font-medium leading-none text-amber-800"
+                >
+                  <Users className="h-3 w-3" />
+                  Group buy
+                </span>
+              )}
+            </div>
           )}
         </div>
       );
@@ -277,17 +290,13 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
       const phone = formatPhone(customer?.phone_number);
 
       return (
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#662d91]/[0.08] text-xs font-semibold text-[#662d91]">
-            {initials(name ?? undefined)}
-          </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-gray-900">
               {name || 'Guest customer'}
             </p>
             <p
               className={cn(
-                'truncate text-xs',
+                'mt-0.5 truncate text-xs',
                 row.original.source === 'shopee'
                   ? 'text-orange-600'
                   : row.original.source === 'lazada'
@@ -300,7 +309,6 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
                 : phone || '—'}
             </p>
           </div>
-        </div>
       );
     },
   },
@@ -310,83 +318,56 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
     cell: ({ row }) => <OrderOrigin order={row.original} />,
   },
   {
-    id: 'items',
-    header: 'Items',
-    cell: ({ row }) => {
-      const code = row.original.shipment_description?.trim();
-      if (!code) {
-        return <span className="text-sm text-muted-foreground">—</span>;
-      }
-      const names = (row.original.order_items ?? []).map(
-        (item) => `${item.products?.name ?? 'Item'} × ${item.quantity}`
-      );
-
-      return (
-        <span
-          title={names.join('\n') || undefined}
-          className="block truncate font-mono text-sm text-gray-700"
-        >
-          {code}
-        </span>
-      );
-    },
-  },
-  {
-    id: 'status',
-    header: 'Status',
+    id: 'delivery',
+    header: 'Delivery',
     cell: ({ row }) => {
       const style = getStatusStyle(row.original);
       const Icon = style.icon;
       const showRaw =
         style.raw && style.raw.toLowerCase() !== style.label.toLowerCase();
-
-      return (
-        <span
-          title={showRaw ? `Courier status: ${style.raw}` : undefined}
-          className={cn(
-            'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset',
-            style.className
-          )}
-        >
-          <Icon className="h-3.5 w-3.5" />
-          {style.label}
-        </span>
-      );
-    },
-  },
-  {
-    id: 'tracking',
-    header: 'Tracking',
-    cell: ({ row }) => {
       const tracking = row.original.order_tracking;
-      if (!tracking?.tracking_number) {
-        return <span className="text-sm text-muted-foreground">—</span>;
-      }
-
-      const courier = tracking.courier as string | undefined;
+      const courier = courierLabel(tracking?.courier as string | undefined);
 
       return (
         <div className="min-w-0">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              actions.onCopy(tracking.tracking_number, 'Tracking number');
-            }}
-            title="Copy tracking number"
-            className="group flex max-w-full items-center gap-1 font-mono text-sm text-gray-900 transition-colors hover:text-[#662d91]"
-          >
-            <span className="truncate">{tracking.tracking_number}</span>
-            <Copy className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
-          </button>
-          <p className="truncate text-xs text-muted-foreground">
-            {courierLabel(courier) || '—'}
-            {tracking.message_status === 'sent' && ' · Tracking sent'}
-          </p>
-          {tracking.message_status === 'failed' && (
-            <p className="text-xs font-medium text-red-600" title={tracking.message_error ?? undefined}>
-              Message didn’t arrive
-            </p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span
+              title={showRaw ? `Courier status: ${style.raw}` : undefined}
+              className={cn(
+                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset',
+                style.className
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {style.label}
+            </span>
+            {tracking?.message_status === 'sent' && (
+              <span className="whitespace-nowrap text-xs text-muted-foreground" title="The tracking number was sent to the customer">
+                Tracking sent
+              </span>
+            )}
+            {tracking?.message_status === 'failed' && (
+              <span className="whitespace-nowrap text-xs font-medium text-red-600" title={tracking.message_error ?? undefined}>
+                Message didn’t arrive
+              </span>
+            )}
+          </div>
+          {tracking?.tracking_number && (
+            <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  actions.onCopy(tracking.tracking_number, 'Tracking number');
+                }}
+                title="Copy tracking number"
+                className="group inline-flex shrink-0 items-center gap-1 font-mono text-gray-900 transition-colors hover:text-[#662d91]"
+              >
+                {tracking.tracking_number}
+                <Copy className="h-3 w-3 text-muted-foreground group-hover:text-[#662d91]" />
+              </button>
+              {courier && <span className="truncate text-muted-foreground">{courier}</span>}
+            </div>
           )}
         </div>
       );
@@ -416,7 +397,7 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
                   : status.label
               }
               className={cn(
-                'mt-0.5 inline-flex items-center gap-1 text-xs',
+                'mt-0.5 inline-flex items-center gap-1 whitespace-nowrap text-xs',
                 receipt?.check_status === 'mismatch'
                   ? 'text-[#c4242a]'
                   : receipt?.check_status === 'match'
