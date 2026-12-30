@@ -369,6 +369,11 @@ export const createColumns = (actions: ColumnActions): ColumnDef<Order>[] => [
             {courierLabel(courier) || '—'}
             {tracking.message_status === 'sent' && ' · Tracking sent'}
           </p>
+          {tracking.message_status === 'failed' && (
+            <p className="text-xs font-medium text-red-600" title={tracking.message_error ?? undefined}>
+              Message didn’t arrive
+            </p>
+          )}
         </div>
       );
     },

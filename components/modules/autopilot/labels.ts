@@ -11,7 +11,7 @@ export const ITEM_STATES: Record<ItemState, { label: string; tone: 'neutral' | '
   on_hold: { label: 'On hold', tone: 'neutral' },
   over_limit: { label: 'Next run', tone: 'neutral' },
   shipped: { label: 'Shipped', tone: 'good' },
-  queued: { label: 'Sent to WhatsApp', tone: 'good' },
+  queued: { label: 'Sent', tone: 'good' },
   skipped: { label: 'Skipped', tone: 'neutral' },
   failed: { label: 'Failed', tone: 'bad' },
 };

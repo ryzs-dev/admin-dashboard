@@ -19,18 +19,27 @@ type Step = {
   state: 'done' | 'pending' | 'failed';
 };
 
+const APPS: Record<string, string> = { messenger: 'Messenger', instagram: 'Instagram', whatsapp: 'WhatsApp' };
+
+const sentOn = (channel?: string | null) =>
+  channel && APPS[channel] ? ` on ${APPS[channel]}` : ' to customer';
+
 function buildSteps(tracking: OrderTracking): Step[] {
   const messageStep: Step =
     tracking.message_status === 'sent'
       ? {
-          label: 'Tracking sent to customer',
+          label: `Tracking sent${sentOn(tracking.message_channel)}`,
           detail: tracking.last_message_sent_at
             ? formatFriendlyDateTime(tracking.last_message_sent_at)
-            : 'On WhatsApp',
+            : '',
           state: 'done',
         }
       : tracking.message_status === 'failed'
-        ? { label: 'Tracking message failed', detail: 'Try sending it again', state: 'failed' }
+        ? {
+            label: 'Tracking message didn’t arrive',
+            detail: tracking.message_error || 'Try sending it again',
+            state: 'failed',
+          }
         : { label: 'Tracking not sent yet', detail: 'Use Send tracking above', state: 'pending' };
 
   return [

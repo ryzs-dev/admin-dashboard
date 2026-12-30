@@ -13,4 +13,6 @@ export interface OrderTracking extends OrderTrackingInput {
   updated_at: string;
   message_status: 'pending' | 'sent' | 'failed';
   last_message_sent_at?: string;
+  message_channel?: string | null;
+  message_error?: string | null;
 }
