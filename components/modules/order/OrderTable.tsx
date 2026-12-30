@@ -81,11 +81,11 @@ const PAGE_SIZES = [10, 20, 50, 100];
 const COLUMN_WIDTHS: Record<string, string> = {
   select: 'w-14',
   created_at: 'w-[158px]',
-  origin: 'w-[156px]',
-  items: 'w-[128px]',
+  origin: 'w-[168px]',
+  items: 'w-[120px]',
   status: 'w-[148px]',
   tracking: 'w-[156px]',
-  total_amount: 'w-[120px]',
+  total_amount: 'w-[116px]',
   actions: 'w-16',
 };
 
@@ -566,7 +566,7 @@ export function OrderTable({
             )}
 
             <Select value={source} onValueChange={setSource}>
-              <SelectTrigger className="h-10 lg:w-[180px]" aria-label="Channel">
+              <SelectTrigger className="h-10 shrink-0 lg:w-[204px]" aria-label="Channel">
                 <SelectValue placeholder="Channel" />
               </SelectTrigger>
               <SelectContent>
